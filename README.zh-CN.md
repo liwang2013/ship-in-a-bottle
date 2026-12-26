@@ -1,12 +1,18 @@
-<a href="https://liwang2013.github.io/ship-in-a-bottle/?lang=zh"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle：一段提示词，十个 AI 模型，十场瓶中风暴"></a>
-
 # Voxel Ship in a Bottle · 体素瓶中船
 
 [English](README.md) · **简体中文**
 
 一个可视化**大模型评测**。十个模型拿到同一段提示词：用 **Three.js** 在一个 HTML 文件里造一艘封在玻璃瓶中的体素三桅帆船，再给它晴天、月夜和暴风雨。每件作品都能直接在浏览器里运行。
 
-### [▶ 打开在线画廊](https://liwang2013.github.io/ship-in-a-bottle/?lang=zh)
+<p align="center">
+  <a href="https://liwang2013.github.io/ship-in-a-bottle/?lang=zh"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/banner-zh-still.webp">
+    <img src="screenshots/banner-zh.webp" width="100%" alt="打开在线画廊：十个 AI 模型的体素瓶中船轮播">
+  </picture></a>
+</p>
+
+<h3 align="center"><a href="https://liwang2013.github.io/ship-in-a-bottle/?lang=zh">▶ 点击打开在线画廊</a></h3>
+<p align="center">十艘船，三种天气，直接在浏览器里运行</p>
 
 首页一打开就是一片体素风暴海。点击天空召唤闪电，向下滚动，整片海会被收进瓶中。一个开关可以同时切换十艘船的天气，也可以任选两艘并排对比。
 
@@ -162,10 +168,10 @@ cd ship-in-a-bottle && python3 -m http.server 8000
 
 然后打开 `http://localhost:8000`。标注“需要 CDN”的页面要联网加载 Three.js。建议使用横屏桌面浏览器。
 
-用本机 Chrome 重拍截图：
+重拍截图并重新生成横幅（需要本机 Chrome，以及 `brew install webp` 提供的 `img2webp`）：
 
 ```bash
-npm i --no-save puppeteer-core && node scripts/screenshot.mjs
+npm i --no-save puppeteer-core && node scripts/screenshot.mjs && node scripts/banner.mjs
 ```
 
 ## 说明

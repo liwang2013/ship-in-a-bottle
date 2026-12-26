@@ -1,12 +1,18 @@
-<a href="https://liwang2013.github.io/ship-in-a-bottle/"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle: one prompt, ten AI models, ten storms under glass"></a>
-
 # Voxel Ship in a Bottle
 
 **English** · [简体中文](README.zh-CN.md)
 
 A visual **LLM benchmark**. Ten models got the same prompt: build a voxel tall ship sealed in a glass bottle with **Three.js**, in one HTML file, then give it sun, moonlight and a tempest. Every result runs in your browser.
 
-### [▶ Open the live gallery](https://liwang2013.github.io/ship-in-a-bottle/)
+<p align="center">
+  <a href="https://liwang2013.github.io/ship-in-a-bottle/"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="screenshots/banner-en-still.webp">
+    <img src="screenshots/banner-en.webp" width="100%" alt="Open the live gallery: a slideshow of ten voxel ships in bottles, one per AI model">
+  </picture></a>
+</p>
+
+<h3 align="center"><a href="https://liwang2013.github.io/ship-in-a-bottle/">▶ Click to open the live gallery</a></h3>
+<p align="center">Ten ships, three weathers, all running in your browser</p>
 
 The landing page opens in the middle of a voxel storm. Click the sky for lightning, then scroll to seal the whole sea in a bottle. One switch changes the weather across all ten ships, and any two can be compared side by side.
 
@@ -162,10 +168,10 @@ cd ship-in-a-bottle && python3 -m http.server 8000
 
 Then open `http://localhost:8000`. Pages marked "needs a CDN" load Three.js from the internet. A desktop browser in landscape works best.
 
-To retake the screenshots with a local Chrome:
+To retake the screenshots and rebuild the banner (needs a local Chrome and `img2webp`, from `brew install webp`):
 
 ```bash
-npm i --no-save puppeteer-core && node scripts/screenshot.mjs
+npm i --no-save puppeteer-core && node scripts/screenshot.mjs && node scripts/banner.mjs
 ```
 
 ## Notes
