@@ -1,0 +1,3525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voxel Ship in a Bottle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-panel: rgba(16, 15, 19, 0.62);
+      --bg-panel-hover: rgba(28, 25, 31, 0.78);
+      --border-brass: rgba(214, 174, 102, 0.34);
+      --border-brass-strong: rgba(232, 194, 118, 0.68);
+      --accent-gold: #e0b96b;
+      --accent-gold-soft: rgba(224, 185, 107, 0.18);
+      --text-primary: #f6efe2;
+      --text-muted: rgba(235, 224, 204, 0.72);
+      --text-dim: rgba(220, 208, 186, 0.52);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0c10;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-primary);
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    #canvas-container.dragging-orbit {
+      cursor: grabbing;
+    }
+
+    #canvas-container.hover-bottle {
+      cursor: grab;
+    }
+
+    #canvas-container.dragging-bottle {
+      cursor: ns-resize;
+    }
+
+    #canvas-container.hover-sky {
+      cursor: pointer;
+    }
+
+    /* UI Overlay Root */
+    #ui-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 10;
+      transition: opacity 0.35s ease, visibility 0.35s ease;
+    }
+
+    #ui-overlay.ui-hidden {
+      opacity: 0;
+      visibility: hidden;
+    }
+
+    /* Top-left Title */
+    .title-block {
+      position: absolute;
+      top: 24px;
+      left: 28px;
+      pointer-events: auto;
+    }
+
+    .title-block h1 {
+      font-family: 'Cormorant Garamond', Georgia, 'Times New Roman', serif;
+      font-weight: 600;
+      font-size: clamp(1.75rem, 2.7vw, 2.45rem);
+      letter-spacing: 0.03em;
+      line-height: 1.05;
+      color: var(--text-primary);
+      text-shadow: 0 2px 18px rgba(0, 0, 0, 0.55), 0 0 1px rgba(224, 185, 107, 0.4);
+    }
+
+    .title-subtitle {
+      margin-top: 5px;
+      font-size: 0.72rem;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--accent-gold);
+      opacity: 0.85;
+      text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+    }
+
+    /* Top-right Stats & Collapse Button */
+    .top-right-bar {
+      position: absolute;
+      top: 24px;
+      right: 26px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+    }
+
+    .stats-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 7px 13px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-brass);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--text-muted);
+      letter-spacing: 0.03em;
+    }
+
+    .stats-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #77d89c;
+      box-shadow: 0 0 8px rgba(119, 216, 156, 0.7);
+    }
+
+    .stats-sep {
+      opacity: 0.35;
+    }
+
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 12px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border-brass);
+      border-radius: 999px;
+      color: var(--text-primary);
+      font-size: 0.73rem;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+    }
+
+    .icon-btn:hover {
+      background: var(--bg-panel-hover);
+      border-color: var(--border-brass-strong);
+    }
+
+    .icon-btn:active {
+      transform: scale(0.97);
+    }
+
+    .icon-btn.active {
+      background: var(--accent-gold-soft);
+      border-color: var(--accent-gold);
+      color: #ffebc1;
+    }
+
+    /* Collapsible Control Panel */
+    .control-panel {
+      position: absolute;
+      top: 68px;
+      right: 26px;
+      width: 278px;
+      padding: 16px 18px 18px;
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-brass);
+      border-radius: 14px;
+      box-shadow: 0 16px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 240, 210, 0.08);
+      pointer-events: auto;
+      transform-origin: top right;
+      transition: opacity 0.25s ease, transform 0.25s ease, visibility 0.25s ease;
+    }
+
+    .control-panel.collapsed {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.96);
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .panel-section + .panel-section {
+      margin-top: 15px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(214, 174, 102, 0.16);
+    }
+
+    .section-label {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      font-size: 0.68rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      margin-bottom: 9px;
+    }
+
+    .section-value {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 0.98rem;
+      font-weight: 600;
+      text-transform: none;
+      letter-spacing: 0.02em;
+      color: var(--accent-gold);
+    }
+
+    /* Weather Segmented Switcher */
+    .weather-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .weather-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      padding: 9px 6px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 9px;
+      color: var(--text-muted);
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.22s ease;
+    }
+
+    .weather-btn svg {
+      width: 17px;
+      height: 17px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .weather-btn:hover {
+      background: rgba(255, 255, 255, 0.09);
+      color: var(--text-primary);
+      border-color: rgba(214, 174, 102, 0.35);
+    }
+
+    .weather-btn.active {
+      background: linear-gradient(180deg, rgba(224, 185, 107, 0.24), rgba(180, 134, 62, 0.14));
+      border-color: var(--accent-gold);
+      color: #fff3d6;
+      box-shadow: 0 0 14px rgba(224, 185, 107, 0.18);
+    }
+
+    /* Beaufort Slider */
+    .slider-wrap {
+      position: relative;
+      padding: 4px 0 2px;
+    }
+
+    input[type="range"].beaufort-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 5px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #5ec4c8 0%, #e0b96b 55%, #d96b52 100%);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].beaufort-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f9ebd0;
+      border: 2px solid #b88a3c;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].beaufort-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.16);
+    }
+
+    input[type="range"].beaufort-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #f9ebd0;
+      border: 2px solid #b88a3c;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+    }
+
+    .slider-ticks {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 5px;
+      font-size: 0.64rem;
+      color: var(--text-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Sound & Action Row */
+    .panel-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(214, 174, 102, 0.25);
+      border-radius: 9px;
+      color: var(--text-primary);
+      font-size: 0.74rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: var(--border-brass-strong);
+    }
+
+    .action-btn.sound-on {
+      background: rgba(224, 185, 107, 0.2);
+      border-color: var(--accent-gold);
+      color: #fff2d4;
+    }
+
+    .action-btn svg {
+      width: 15px;
+      height: 15px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* Bottom Control Hints */
+    .hints-bar {
+      position: absolute;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 10px 16px;
+      padding: 8px 18px;
+      background: rgba(14, 13, 17, 0.54);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(214, 174, 102, 0.24);
+      border-radius: 999px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+      max-width: 92vw;
+    }
+
+    .hint-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hint-dot {
+      width: 4px;
+      height: 4px;
+      border-radius: 50%;
+      background: var(--accent-gold);
+      opacity: 0.75;
+    }
+
+    .hint-key {
+      display: inline-block;
+      padding: 1px 5px;
+      border-radius: 4px;
+      border: 1px solid rgba(224, 185, 107, 0.4);
+      background: rgba(224, 185, 107, 0.12);
+      color: var(--accent-gold);
+      font-size: 0.67rem;
+      font-weight: 600;
+    }
+
+    /* Toast notification for sky clicks or UI hide */
+    #toast {
+      position: fixed;
+      bottom: 66px;
+      left: 50%;
+      transform: translateX(-50%) translateY(10px);
+      padding: 7px 15px;
+      background: rgba(18, 16, 22, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(224, 185, 107, 0.42);
+      border-radius: 999px;
+      color: #f8ecd5;
+      font-size: 0.76rem;
+      letter-spacing: 0.03em;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 20;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+    }
+
+    #toast.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    /* Loading splash */
+    #loader {
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(circle at center, #1c181d 0%, #0b0a0e 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      z-index: 50;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+
+    #loader.done {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    #loader h2 {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: var(--text-primary);
+    }
+
+    .loader-bar {
+      width: 180px;
+      height: 3px;
+      background: rgba(255, 255, 255, 0.1);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .loader-fill {
+      width: 45%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, var(--accent-gold), transparent);
+      animation: shimmer 1.2s infinite ease-in-out;
+    }
+
+    @keyframes shimmer {
+      0% { transform: translateX(-110%); }
+      100% { transform: translateX(260%); }
+    }
+
+    @media (max-width: 720px) {
+      .title-block { top: 16px; left: 16px; }
+      .top-right-bar { top: 16px; right: 16px; }
+      .control-panel { top: 58px; right: 16px; width: 252px; }
+      .hints-bar { bottom: 12px; font-size: 0.66rem; padding: 6px 12px; gap: 6px 10px; }
+      .stats-pill { display: none; }
+    }
+  </style>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="loader">
+    <h2>Voxel Ship in a Bottle</h2>
+    <div class="loader-bar"><div class="loader-fill"></div></div>
+  </div>
+
+  <div id="canvas-container"></div>
+
+  <div id="ui-overlay">
+    <div class="title-block">
+      <h1>Voxel Ship in a Bottle</h1>
+      <div class="title-subtitle" id="weather-caption">Captain's Study · Fair Trade Winds</div>
+    </div>
+
+    <div class="top-right-bar">
+      <div class="stats-pill" title="Performance and active voxel count">
+        <span class="stats-dot" id="fps-dot"></span>
+        <span id="fps-readout">60 FPS</span>
+        <span class="stats-sep">|</span>
+        <span id="voxel-readout">0 voxels</span>
+      </div>
+      <button class="icon-btn active" id="toggle-panel-btn" aria-label="Toggle controls panel">
+        <span>Controls</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" id="chevron-icon">
+          <polyline points="18 15 12 9 6 15"></polyline>
+        </svg>
+      </button>
+    </div>
+
+    <aside class="control-panel" id="control-panel">
+      <div class="panel-section">
+        <div class="section-label">
+          <span>Atmosphere</span>
+          <span class="section-value" id="mode-label">Sunny</span>
+        </div>
+        <div class="weather-grid">
+          <button class="weather-btn active" data-weather="sunny">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+            <span>Sunny</span>
+          </button>
+          <button class="weather-btn" data-weather="night">
+            <svg viewBox="0 0 24 24">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+            <span>Night</span>
+          </button>
+          <button class="weather-btn" data-weather="tempest">
+            <svg viewBox="0 0 24 24">
+              <path d="M19 16.9A5 5 0 0 0 18 7h-1.26a8 8 0 1 0-11.62 9"></path>
+              <polyline points="13 11 9 17 15 17 11 23"></polyline>
+            </svg>
+            <span>Tempest</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="section-label">
+          <span>Beaufort Wind Scale</span>
+          <span class="section-value" id="beaufort-label">Force 2 Light Breeze</span>
+        </div>
+        <div class="slider-wrap">
+          <input type="range" class="beaufort-slider" id="beaufort-slider" min="0" max="10" step="1" value="2" />
+          <div class="slider-ticks">
+            <span>0 Calm</span>
+            <span>5 Fresh</span>
+            <span>10 Storm</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel-section">
+        <div class="panel-actions">
+          <button class="action-btn" id="sound-btn">
+            <svg id="sound-icon-off" viewBox="0 0 24 24">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <line x1="23" y1="9" x2="17" y2="15"></line>
+              <line x1="17" y1="9" x2="23" y2="15"></line>
+            </svg>
+            <svg id="sound-icon-on" viewBox="0 0 24 24" style="display:none">
+              <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+              <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+              <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+            </svg>
+            <span id="sound-label">Sound Off</span>
+          </button>
+          <button class="action-btn" id="reset-view-btn" title="Reset camera & level bottle">
+            <svg viewBox="0 0 24 24">
+              <polyline points="1 4 1 10 7 10"></polyline>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+            </svg>
+            <span>Reset</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="hints-bar">
+      <span class="hint-item"><span class="hint-dot"></span>Tip the bottle by its ends</span>
+      <span class="hint-item"><span class="hint-dot"></span>Click the sky</span>
+      <span class="hint-item"><span class="hint-dot"></span>Scroll to zoom</span>
+      <span class="hint-item"><span class="hint-key">H</span> Hide UI</span>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. CONSTANTS, WEATHER PRESETS & UTILITY HELPERS
+    // =========================================================================
+    const BEAUFORT_NAMES = [
+      'Force 0 Calm',
+      'Force 1 Light Air',
+      'Force 2 Light Breeze',
+      'Force 3 Gentle Breeze',
+      'Force 4 Moderate Breeze',
+      'Force 5 Fresh Breeze',
+      'Force 6 Strong Breeze',
+      'Force 7 Near Gale',
+      'Force 8 Gale',
+      'Force 9 Strong Gale',
+      'Force 10 Storm'
+    ];
+
+    const WEATHER_PRESETS = {
+      sunny: {
+        name: 'Sunny',
+        caption: "Captain's Study · Fair Trade Winds",
+        defaultBeaufort: 2,
+        skyTop: new THREE.Color(0x2d86dc),
+        skyMid: new THREE.Color(0x7ac3f6),
+        skyBot: new THREE.Color(0xf7e6c4),
+        fogColor: new THREE.Color(0x1f1916),
+        sunColor: new THREE.Color(0xfff1d4),
+        sunIntensity: 3.1,
+        hemiSky: new THREE.Color(0x9bd2ff),
+        hemiGround: new THREE.Color(0x523925),
+        hemiIntensity: 1.05,
+        fillColor: new THREE.Color(0xffe1b5),
+        fillIntensity: 0.72,
+        waterDeep: new THREE.Color(0x0c6e85),
+        waterMid: new THREE.Color(0x18a3b5),
+        waterCrest: new THREE.Color(0x5ce0e6),
+        foamColor: new THREE.Color(0xf2fbff),
+        cloudColor: new THREE.Color(0xfaf8f2),
+        cloudDensity: 0.85,
+        rainAmount: 0.0,
+        candleBoost: 0.45,
+        cabinGlow: 0.35,
+        lanternGlow: 0.45,
+        biolum: 0.0,
+        sunbeamOpacity: 0.14,
+        starOpacity: 0.0,
+        moonOpacity: 0.0,
+        sunDiskOpacity: 1.0,
+        gullVisibility: 1.0,
+        glassTint: new THREE.Color(0xcff6f8),
+        waveBaseEnergy: 0.48
+      },
+      night: {
+        name: 'Night',
+        caption: "Captain's Study · Moonlit Watch",
+        defaultBeaufort: 1,
+        skyTop: new THREE.Color(0x070d24),
+        skyMid: new THREE.Color(0x12224d),
+        skyBot: new THREE.Color(0x1d3464),
+        fogColor: new THREE.Color(0x0a0d16),
+        sunColor: new THREE.Color(0x99bbff),
+        sunIntensity: 1.25,
+        hemiSky: new THREE.Color(0x3a5aa0),
+        hemiGround: new THREE.Color(0x1e140e),
+        hemiIntensity: 0.48,
+        fillColor: new THREE.Color(0x5d82cc),
+        fillIntensity: 0.38,
+        waterDeep: new THREE.Color(0x06132b),
+        waterMid: new THREE.Color(0x0b234a),
+        waterCrest: new THREE.Color(0x1f497d),
+        foamColor: new THREE.Color(0x88d4f0),
+        cloudColor: new THREE.Color(0x28385c),
+        cloudDensity: 0.28,
+        rainAmount: 0.0,
+        candleBoost: 1.85,
+        cabinGlow: 2.8,
+        lanternGlow: 2.5,
+        biolum: 1.0,
+        sunbeamOpacity: 0.0,
+        starOpacity: 1.0,
+        moonOpacity: 1.0,
+        sunDiskOpacity: 0.0,
+        gullVisibility: 0.0,
+        glassTint: new THREE.Color(0x8ab8ff),
+        waveBaseEnergy: 0.28
+      },
+      tempest: {
+        name: 'Tempest',
+        caption: "Captain's Study · Squall in the Glass",
+        defaultBeaufort: 8,
+        skyTop: new THREE.Color(0x121821),
+        skyMid: new THREE.Color(0x232d3b),
+        skyBot: new THREE.Color(0x303b48),
+        fogColor: new THREE.Color(0x0e1116),
+        sunColor: new THREE.Color(0x8ca2bc),
+        sunIntensity: 0.95,
+        hemiSky: new THREE.Color(0x4b5c72),
+        hemiGround: new THREE.Color(0x1d1714),
+        hemiIntensity: 0.56,
+        fillColor: new THREE.Color(0x6e859e),
+        fillIntensity: 0.36,
+        waterDeep: new THREE.Color(0x07262e),
+        waterMid: new THREE.Color(0x0e4752),
+        waterCrest: new THREE.Color(0x25747d),
+        foamColor: new THREE.Color(0xe4f3f7),
+        cloudColor: new THREE.Color(0x2d343e),
+        cloudDensity: 1.0,
+        rainAmount: 1.0,
+        candleBoost: 1.55,
+        cabinGlow: 2.4,
+        lanternGlow: 2.3,
+        biolum: 0.0,
+        sunbeamOpacity: 0.0,
+        starOpacity: 0.0,
+        moonOpacity: 0.0,
+        sunDiskOpacity: 0.0,
+        gullVisibility: 0.0,
+        glassTint: new THREE.Color(0x7ca9ba),
+        waveBaseEnergy: 1.25
+      }
+    };
+
+    // Seeded PRNG for crisp reproducible handcrafted voxel variation
+    function createRNG(seed = 1337) {
+      let s = seed >>> 0;
+      return () => {
+        s = (s * 1664525 + 1013904223) >>> 0;
+        return s / 4294967296;
+      };
+    }
+
+    const rng = createRNG(42077);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const lerp = (a, b, t) => a + (b - a) * t;
+    const smoothstep = (e0, e1, x) => {
+      const t = clamp((x - e0) / (e1 - e0), 0, 1);
+      return t * t * (3 - 2 * t);
+    };
+
+    function jitterColor(hex, amount = 0.06, rand = rng) {
+      const c = new THREE.Color(hex);
+      const hsl = {};
+      c.getHSL(hsl);
+      hsl.l = clamp(hsl.l + (rand() - 0.5) * 2 * amount, 0.02, 0.98);
+      hsl.s = clamp(hsl.s + (rand() - 0.5) * amount, 0.0, 1.0);
+      c.setHSL(hsl.h, hsl.s, hsl.l);
+      return c;
+    }
+
+    let totalVoxelCount = 0;
+
+    // Helper to build a static InstancedMesh from an array of {x, y, z, sx, sy, sz, color, rx, ry, rz}
+    function buildVoxelInstancedMesh(voxels, material, { castShadow = true, receiveShadow = true, geometry = null } = {}) {
+      const geo = geometry || new THREE.BoxGeometry(0.965, 0.965, 0.965);
+      const mesh = new THREE.InstancedMesh(geo, material, voxels.length);
+      mesh.castShadow = castShadow;
+      mesh.receiveShadow = receiveShadow;
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < voxels.length; i++) {
+        const v = voxels[i];
+        dummy.position.set(v.x, v.y, v.z);
+        dummy.rotation.set(v.rx || 0, v.ry || 0, v.rz || 0);
+        dummy.scale.set(v.sx ?? v.s ?? 1, v.sy ?? v.s ?? 1, v.sz ?? v.s ?? 1);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+        mesh.setColorAt(i, v.color instanceof THREE.Color ? v.color : new THREE.Color(v.color));
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      totalVoxelCount += voxels.length;
+      return mesh;
+    }
+
+    // =========================================================================
+    // 2. BOTTLE MATHEMATICAL PROFILE (SINGLE SOURCE OF TRUTH)
+    // =========================================================================
+    // Bottle lies horizontally along local X axis, centered at gimbal pivot (0, 3.35, 0)
+    const BOTTLE_PIVOT_Y = 3.35;
+    const BOTTLE_X_MIN = -3.45;
+    const BOTTLE_BODY_START = -3.12;
+    const BOTTLE_BODY_END = 2.45;
+    const BOTTLE_SHOULDER_END = 3.82;
+    const BOTTLE_NECK_END = 4.98;
+    const BOTTLE_LIP_END = 5.26;
+    const BOTTLE_R_OUTER = 1.82;
+    const BOTTLE_WALL = 0.13;
+
+    function getBottleOuterRadius(x) {
+      if (x < BOTTLE_X_MIN) return 0;
+      if (x < BOTTLE_BODY_START) {
+        // Rounded vintage base shoulder
+        const t = (x - BOTTLE_X_MIN) / (BOTTLE_BODY_START - BOTTLE_X_MIN);
+        return BOTTLE_R_OUTER * Math.sqrt(Math.max(0.001, 1 - Math.pow(1 - t, 2.2)));
+      }
+      if (x <= BOTTLE_BODY_END) {
+        return BOTTLE_R_OUTER;
+      }
+      if (x <= BOTTLE_SHOULDER_END) {
+        // Graceful S-curve shoulder taper
+        const t = (x - BOTTLE_BODY_END) / (BOTTLE_SHOULDER_END - BOTTLE_BODY_END);
+        const s = 0.5 - 0.5 * Math.cos(t * Math.PI);
+        return lerp(BOTTLE_R_OUTER, 0.61, s);
+      }
+      if (x <= BOTTLE_NECK_END) {
+        return 0.61;
+      }
+      if (x <= BOTTLE_LIP_END) {
+        const t = (x - BOTTLE_NECK_END) / (BOTTLE_LIP_END - BOTTLE_NECK_END);
+        return 0.61 + 0.13 * Math.sin(t * Math.PI);
+      }
+      return 0;
+    }
+
+    function getBottleInnerRadius(x) {
+      return Math.max(0, getBottleOuterRadius(x) - BOTTLE_WALL);
+    }
+
+    // =========================================================================
+    // 3. PROCEDURAL WEB AUDIO ENGINE
+    // =========================================================================
+    class ProceduralAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.masterGain = null;
+        this.nodes = {};
+        this.initialized = false;
+        this.creakCooldown = 0;
+      }
+
+      init() {
+        if (this.initialized) return;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        this.ctx = new AudioCtx();
+
+        this.masterGain = this.ctx.createGain();
+        this.masterGain.gain.value = 0.0001;
+        this.masterGain.connect(this.ctx.destination);
+
+        // Create shared looping pink & brown noise buffers
+        const sampleRate = this.ctx.sampleRate;
+        const bufferLen = sampleRate * 4;
+        const pinkBuffer = this.ctx.createBuffer(1, bufferLen, sampleRate);
+        const pinkData = pinkBuffer.getChannelData(0);
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < bufferLen; i++) {
+          const white = Math.random() * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          pinkData[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.045;
+          b6 = white * 0.115926;
+        }
+
+        const whiteBuffer = this.ctx.createBuffer(1, bufferLen, sampleRate);
+        const whiteData = whiteBuffer.getChannelData(0);
+        for (let i = 0; i < bufferLen; i++) whiteData[i] = (Math.random() * 2 - 1) * 0.4;
+
+        const makeNoiseLoop = (buf) => {
+          const src = this.ctx.createBufferSource();
+          src.buffer = buf;
+          src.loop = true;
+          src.start();
+          return src;
+        };
+
+        // 1. Ocean surf (lapping water)
+        const surfSrc = makeNoiseLoop(pinkBuffer);
+        const surfFilter = this.ctx.createBiquadFilter();
+        surfFilter.type = 'lowpass';
+        surfFilter.frequency.value = 340;
+        surfFilter.Q.value = 0.8;
+        const surfGain = this.ctx.createGain();
+        surfGain.gain.value = 0.25;
+        surfSrc.connect(surfFilter).connect(surfGain).connect(this.masterGain);
+
+        // 2. Reactive bottle sloshing
+        const sloshSrc = makeNoiseLoop(pinkBuffer);
+        const sloshFilter = this.ctx.createBiquadFilter();
+        sloshFilter.type = 'bandpass';
+        sloshFilter.frequency.value = 620;
+        sloshFilter.Q.value = 1.6;
+        const sloshGain = this.ctx.createGain();
+        sloshGain.gain.value = 0.0;
+        sloshSrc.connect(sloshFilter).connect(sloshGain).connect(this.masterGain);
+
+        // 3. Wind (sweeping resonant bandpass)
+        const windSrc = makeNoiseLoop(pinkBuffer);
+        const windFilter = this.ctx.createBiquadFilter();
+        windFilter.type = 'bandpass';
+        windFilter.frequency.value = 420;
+        windFilter.Q.value = 3.2;
+        const windGain = this.ctx.createGain();
+        windGain.gain.value = 0.05;
+        windSrc.connect(windFilter).connect(windGain).connect(this.masterGain);
+
+        // 4. Rain patter (crisp high-band noise)
+        const rainSrc = makeNoiseLoop(whiteBuffer);
+        const rainHP = this.ctx.createBiquadFilter();
+        rainHP.type = 'highpass';
+        rainHP.frequency.value = 1800;
+        const rainLP = this.ctx.createBiquadFilter();
+        rainLP.type = 'lowpass';
+        rainLP.frequency.value = 6200;
+        const rainGain = this.ctx.createGain();
+        rainGain.gain.value = 0.0;
+        rainSrc.connect(rainHP).connect(rainLP).connect(rainGain).connect(this.masterGain);
+
+        this.nodes = {
+          pinkBuffer, whiteBuffer,
+          surfFilter, surfGain,
+          sloshFilter, sloshGain,
+          windFilter, windGain,
+          rainGain
+        };
+        this.initialized = true;
+      }
+
+      toggle() {
+        if (!this.initialized) this.init();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        this.enabled = !this.enabled;
+        const now = this.ctx.currentTime;
+        this.masterGain.gain.cancelScheduledValues(now);
+        this.masterGain.gain.setTargetAtTime(this.enabled ? 0.62 : 0.0001, now, 0.12);
+        return this.enabled;
+      }
+
+      update(dt, time, { beaufort, rainAmount, sloshSpeed, tiltSpeed, gustEnergy }) {
+        if (!this.initialized || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const windNorm = clamp(beaufort / 10, 0, 1);
+
+        // Surf swells rhythmically
+        const swell = 0.5 + 0.5 * Math.sin(time * (0.55 + windNorm * 0.55));
+        const surfTarget = (0.14 + windNorm * 0.24) * (0.68 + 0.45 * swell);
+        this.nodes.surfGain.gain.setTargetAtTime(surfTarget, now, 0.12);
+        this.nodes.surfFilter.frequency.setTargetAtTime(220 + windNorm * 420 + swell * 180, now, 0.15);
+
+        // Sloshing reacts directly to bottle tilt & water slosh velocity
+        const sloshEnergy = clamp(sloshSpeed * 0.9 + tiltSpeed * 1.15, 0, 1.5);
+        this.nodes.sloshGain.gain.setTargetAtTime(Math.min(0.68, sloshEnergy * 0.5), now, 0.05);
+        this.nodes.sloshFilter.frequency.setTargetAtTime(420 + sloshEnergy * 680 + Math.sin(time * 9) * 90, now, 0.06);
+
+        // Wind whistle rises with Beaufort scale & gusts
+        const windMod = 0.78 + 0.22 * Math.sin(time * 0.73) * Math.cos(time * 0.31);
+        const totalWind = clamp(windNorm + gustEnergy * 0.45, 0, 1.25);
+        this.nodes.windGain.gain.setTargetAtTime((0.02 + Math.pow(totalWind, 1.65) * 0.36) * windMod, now, 0.12);
+        this.nodes.windFilter.frequency.setTargetAtTime(280 + totalWind * 540 + Math.sin(time * 0.9) * 90, now, 0.15);
+        this.nodes.windFilter.Q.setTargetAtTime(2.0 + totalWind * 3.8, now, 0.15);
+
+        // Rain patter
+        this.nodes.rainGain.gain.setTargetAtTime(rainAmount * (0.16 + windNorm * 0.14), now, 0.15);
+
+        // Subtle periodic wooden ship creaks when rocking
+        this.creakCooldown -= dt;
+        if (this.creakCooldown <= 0 && (tiltSpeed > 0.22 || windNorm > 0.35)) {
+          if (Math.random() < (0.015 + tiltSpeed * 0.09 + windNorm * 0.015)) {
+            this.playWoodCreak(clamp(0.18 + tiltSpeed * 0.35 + windNorm * 0.2, 0.15, 0.55));
+            this.creakCooldown = 2.4 + Math.random() * 3.5;
+          }
+        }
+      }
+
+      playThunder(intensity = 1.0) {
+        if (!this.initialized || !this.enabled) return;
+        const now = this.ctx.currentTime;
+
+        // Sharp initial crack
+        const crackSrc = this.ctx.createBufferSource();
+        crackSrc.buffer = this.nodes.whiteBuffer;
+        const crackFilter = this.ctx.createBiquadFilter();
+        crackFilter.type = 'bandpass';
+        crackFilter.frequency.setValueAtTime(1100, now);
+        crackFilter.frequency.exponentialRampToValueAtTime(140, now + 0.45);
+        const crackGain = this.ctx.createGain();
+        crackGain.gain.setValueAtTime(0.001, now);
+        crackGain.gain.linearRampToValueAtTime(0.55 * intensity, now + 0.02);
+        crackGain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+        crackSrc.connect(crackFilter).connect(crackGain).connect(this.masterGain);
+        crackSrc.start(now);
+        crackSrc.stop(now + 0.65);
+
+        // Deep rolling rumble
+        const rumbleSrc = this.ctx.createBufferSource();
+        rumbleSrc.buffer = this.nodes.pinkBuffer;
+        const rumbleFilter = this.ctx.createBiquadFilter();
+        rumbleFilter.type = 'lowpass';
+        rumbleFilter.frequency.setValueAtTime(185, now);
+        rumbleFilter.frequency.exponentialRampToValueAtTime(48, now + 3.1);
+        const rumbleGain = this.ctx.createGain();
+        rumbleGain.gain.setValueAtTime(0.001, now);
+        rumbleGain.gain.linearRampToValueAtTime(0.95 * intensity, now + 0.14);
+        rumbleGain.gain.setValueAtTime(0.75 * intensity, now + 0.45);
+        rumbleGain.gain.linearRampToValueAtTime(0.85 * intensity, now + 0.72);
+        rumbleGain.gain.exponentialRampToValueAtTime(0.001, now + 3.4);
+        rumbleSrc.connect(rumbleFilter).connect(rumbleGain).connect(this.masterGain);
+        rumbleSrc.start(now);
+        rumbleSrc.stop(now + 3.5);
+      }
+
+      playWoodCreak(vol = 0.3) {
+        if (!this.initialized || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        osc.type = 'sawtooth';
+        const baseFreq = 95 + Math.random() * 65;
+        osc.frequency.setValueAtTime(baseFreq, now);
+        osc.frequency.linearRampToValueAtTime(baseFreq * (0.72 + Math.random() * 0.2), now + 0.42);
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 320 + Math.random() * 240;
+        filter.Q.value = 7.5;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol * 0.14, now + 0.08);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.48);
+
+        osc.connect(filter).connect(gain).connect(this.masterGain);
+        osc.start(now);
+        osc.stop(now + 0.5);
+      }
+
+      playGustWhoosh() {
+        if (!this.initialized || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = this.nodes.pinkBuffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(320, now);
+        filter.frequency.exponentialRampToValueAtTime(1150, now + 0.45);
+        filter.frequency.exponentialRampToValueAtTime(360, now + 1.5);
+        filter.Q.value = 2.6;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.45, now + 0.35);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 1.65);
+
+        src.connect(filter).connect(gain).connect(this.masterGain);
+        src.start(now);
+        src.stop(now + 1.7);
+      }
+
+      playStarShimmer() {
+        if (!this.initialized || !this.enabled) return;
+        const now = this.ctx.currentTime;
+        const notes = [659.25, 987.77, 1318.5, 1567.98];
+        notes.forEach((freq, idx) => {
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.075);
+          const g = this.ctx.createGain();
+          g.gain.setValueAtTime(0.0001, now + idx * 0.075);
+          g.gain.linearRampToValueAtTime(0.065, now + idx * 0.075 + 0.04);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.075 + 1.3);
+          osc.connect(g).connect(this.masterGain);
+          osc.start(now + idx * 0.075);
+          osc.stop(now + idx * 0.075 + 1.35);
+        });
+      }
+    }
+
+    const audioEngine = new ProceduralAudioEngine();
+
+    // =========================================================================
+    // 4. THREE.JS SCENE, RENDERER, PROCEDURAL ENVIRONMENT & LIGHTS
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x141216);
+    scene.fog = new THREE.FogExp2(0x1f1916, 0.018);
+
+    const camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 120);
+    const DEFAULT_CAM_POS = new THREE.Vector3(0.4, 5.15, 13.6);
+    const DEFAULT_CAM_TARGET = new THREE.Vector3(0.25, 3.0, 0.0);
+    camera.position.copy(DEFAULT_CAM_POS);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(DEFAULT_CAM_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.065;
+    controls.minDistance = 4.2;
+    controls.maxDistance = 21.0;
+    controls.maxPolarAngle = Math.PI * 0.49;
+    controls.minPolarAngle = 0.16;
+    controls.minAzimuthAngle = -Math.PI * 0.46;
+    controls.maxAzimuthAngle = Math.PI * 0.46;
+    controls.enablePan = false;
+    controls.update();
+
+    // Procedural Studio / Study Environment Map for vivid glass & antique brass reflections
+    function createStudyEnvMap() {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const envScene = new THREE.Scene();
+      envScene.background = new THREE.Color(0x1b1719);
+
+      // Bright window softbox behind the bottle
+      const winPanel = new THREE.Mesh(
+        new THREE.PlaneGeometry(18, 12),
+        new THREE.MeshBasicMaterial({ color: 0xe6f3ff, side: THREE.DoubleSide })
+      );
+      winPanel.position.set(0, 6, -14);
+      envScene.add(winPanel);
+
+      // Overhead subtle skylight strip for crisp glass bottle specular streak
+      const topStrip = new THREE.Mesh(
+        new THREE.PlaneGeometry(16, 2.4),
+        new THREE.MeshBasicMaterial({ color: 0xfff8eb, side: THREE.DoubleSide })
+      );
+      topStrip.position.set(0, 14, 3);
+      topStrip.rotation.x = Math.PI / 2;
+      envScene.add(topStrip);
+
+      // Warm candle-like bounce panels on left and right
+      const warmL = new THREE.Mesh(
+        new THREE.SphereGeometry(2.5, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffb35c })
+      );
+      warmL.position.set(-12, 3, 5);
+      envScene.add(warmL);
+
+      const warmR = new THREE.Mesh(
+        new THREE.SphereGeometry(2.2, 12, 12),
+        new THREE.MeshBasicMaterial({ color: 0xffc070 })
+      );
+      warmR.position.set(12, 3.5, 4);
+      envScene.add(warmR);
+
+      const envRT = pmrem.fromScene(envScene, 0.035);
+      pmrem.dispose();
+      return envRT.texture;
+    }
+    scene.environment = createStudyEnvMap();
+
+    // Lighting rig
+    const hemiLight = new THREE.HemisphereLight(0x9bd2ff, 0x523925, 1.05);
+    scene.add(hemiLight);
+
+    const sunLight = new THREE.DirectionalLight(0xfff1d4, 3.1);
+    sunLight.position.set(3.5, 11.5, -8.5);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.set(2048, 2048);
+    sunLight.shadow.camera.near = 2;
+    sunLight.shadow.camera.far = 30;
+    sunLight.shadow.camera.left = -12;
+    sunLight.shadow.camera.right = 12;
+    sunLight.shadow.camera.top = 10;
+    sunLight.shadow.camera.bottom = -8;
+    sunLight.shadow.bias = -0.0006;
+    sunLight.shadow.normalBias = 0.02;
+    scene.add(sunLight);
+
+    // Front soft key/fill so the ship's starboard side & sails stay luminous
+    const frontFillLight = new THREE.DirectionalLight(0xffe1b5, 0.72);
+    frontFillLight.position.set(-5.0, 7.5, 11.0);
+    scene.add(frontFillLight);
+
+    // Shared Voxel Materials
+    const matteVoxelMat = new THREE.MeshStandardMaterial({
+      roughness: 0.76,
+      metalness: 0.04
+    });
+
+    const woodDeskMat = new THREE.MeshStandardMaterial({
+      roughness: 0.42,
+      metalness: 0.06
+    });
+
+    const brassVoxelMat = new THREE.MeshStandardMaterial({
+      roughness: 0.27,
+      metalness: 0.84,
+      envMapIntensity: 1.35
+    });
+
+    const emissiveVoxelMat = new THREE.MeshStandardMaterial({
+      roughness: 0.3,
+      metalness: 0.0,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 1.8
+    });
+
+    // =========================================================================
+    // 5. CAPTAIN'S DESK, PARCHMENT MAP, PROPS & LATTICE WINDOW
+    // =========================================================================
+    const deskGroup = new THREE.Group();
+    scene.add(deskGroup);
+
+    const deskWoodVoxels = [];
+    const deskMatteVoxels = [];
+    const deskBrassVoxels = [];
+    const candleFlames = [];
+
+    // 5A. Polished Dark Wooden Voxel Study Desk
+    const DESK_S = 0.42;
+    for (let ix = -27; ix <= 27; ix++) {
+      for (let iz = -13; iz <= 13; iz++) {
+        const x = ix * DESK_S;
+        const z = iz * DESK_S;
+        // Plank grain stripes along X
+        const plankTone = ((iz + 20) % 3 === 0) ? 0x3b2316 : ((iz + 20) % 3 === 1 ? 0x45291a : 0x341e13);
+        const isFrontTrim = iz === 13;
+        deskWoodVoxels.push({
+          x, y: -DESK_S * 0.5, z,
+          sx: DESK_S * 0.99, sy: DESK_S, sz: DESK_S * 0.99,
+          color: jitterColor(isFrontTrim ? 0x2b180f : plankTone, 0.035)
+        });
+        if (isFrontTrim) {
+          deskWoodVoxels.push({
+            x, y: -DESK_S * 1.38, z: z - 0.06,
+            sx: DESK_S * 0.99, sy: DESK_S * 0.8, sz: DESK_S * 0.85,
+            color: jitterColor(0x25140c, 0.03)
+          });
+        }
+      }
+    }
+
+    // 5B. Flat Voxel Parchment Nautical Map underneath the stand
+    const MAP_S = 0.24;
+    for (let ix = -19; ix <= 19; ix++) {
+      for (let iz = -11; iz <= 11; iz++) {
+        const x = ix * MAP_S;
+        const z = iz * MAP_S;
+        const isBorder = Math.abs(ix) === 19 || Math.abs(iz) === 11;
+        const isInnerLine = Math.abs(ix) === 17 || Math.abs(iz) === 9;
+        // Compass rose around (-13, 6)
+        const dxC = ix + 13, dzC = iz - 6;
+        const distC = Math.hypot(dxC, dzC);
+        const isCompass = (distC < 3.4 && (dxC === 0 || dzC === 0 || Math.abs(dxC) === Math.abs(dzC)));
+        // Stylized landmasses
+        const isLand1 = (ix > 7 && ix < 15 && iz > -8 && iz < -2 && Math.hypot(ix - 11, iz + 5) < 3.6);
+        const isLand2 = (ix > -15 && ix < -8 && iz > -8 && iz < -3 && Math.hypot(ix + 11.5, iz + 5.5) < 3.1);
+        // Dotted nautical route curve
+        const routeZ = Math.round(Math.sin(ix * 0.22) * 3.5);
+        const isRoute = (Math.abs(iz - routeZ) === 0 && ix > -10 && ix < 12 && (ix + 20) % 2 === 0);
+
+        let col = 0xdcc79f;
+        if (isBorder) col = 0xa88a5e;
+        else if (isInnerLine) col = 0x99794f;
+        else if (isCompass) col = (dxC === 0 && dzC < 0) ? 0x9e342b : 0x5c432a;
+        else if (isLand1 || isLand2) col = 0xc3a877;
+        else if (isRoute) col = 0x7a482d;
+
+        // Slight curled front-right corner
+        let yLift = 0.025;
+        let rz = 0;
+        if (ix >= 17 && iz >= 9) {
+          yLift += (ix - 16) * 0.015 + (iz - 8) * 0.015;
+          rz = 0.08;
+        }
+        deskMatteVoxels.push({
+          x, y: yLift, z,
+          sx: MAP_S * 0.98, sy: 0.05, sz: MAP_S * 0.98,
+          rz,
+          color: jitterColor(col, 0.028)
+        });
+      }
+    }
+
+    // Helper: Stack of antique voxel books
+    function addVoxelBook(cx, baseY, cz, width, height, depth, rotY, coverHex, accentHex) {
+      const s = 0.14;
+      const nx = Math.round(width / s);
+      const ny = Math.round(height / s);
+      const nz = Math.round(depth / s);
+      const cosR = Math.cos(rotY), sinR = Math.sin(rotY);
+
+      for (let ix = 0; ix < nx; ix++) {
+        for (let iy = 0; iy < ny; iy++) {
+          for (let iz = 0; iz < nz; iz++) {
+            // Hollow interior optimization for books
+            const isShell = ix === 0 || ix === nx - 1 || iy === 0 || iy === ny - 1 || iz === 0 || iz === nz - 1;
+            if (!isShell) continue;
+
+            const lx = (ix - (nx - 1) / 2) * s;
+            const ly = (iy + 0.5) * s;
+            const lz = (iz - (nz - 1) / 2) * s;
+            const wx = cx + lx * cosR - lz * sinR;
+            const wz = cz + lx * sinR + lz * cosR;
+
+            const isSpine = ix === 0;
+            const isCover = iy === 0 || iy === ny - 1 || isSpine;
+            const isGoldBand = isSpine && (iz === 2 || iz === nz - 3 || iz === Math.floor(nz / 2));
+
+            let col = 0xeadcc0; // parchment pages
+            if (isGoldBand) col = accentHex;
+            else if (isCover) col = coverHex;
+
+            if (isGoldBand) {
+              deskBrassVoxels.push({ x: wx, y: baseY + ly, z: wz, s, ry: rotY, color: col });
+            } else {
+              deskMatteVoxels.push({ x: wx, y: baseY + ly, z: wz, s, ry: rotY, color: jitterColor(col, 0.03) });
+            }
+          }
+        }
+      }
+      return baseY + ny * s;
+    }
+
+    // Helper: Voxel Candle in Brass Candlestick Holder
+    function addVoxelCandle(cx, baseY, cz, tall = true) {
+      const s = 0.12;
+      // Brass saucer
+      for (let ix = -4; ix <= 4; ix++) {
+        for (let iz = -4; iz <= 4; iz++) {
+          const r = Math.hypot(ix, iz);
+          if (r <= 4.1) {
+            const rim = r > 3.1;
+            deskBrassVoxels.push({
+              x: cx + ix * s, y: baseY + (rim ? s * 1.15 : s * 0.5), z: cz + iz * s,
+              s, color: jitterColor(0xc49540, 0.04)
+            });
+          }
+        }
+      }
+      // Small brass finger loop handle
+      for (let a = 0; a < 7; a++) {
+        const ang = (a / 6) * Math.PI * 1.5 - 0.5;
+        deskBrassVoxels.push({
+          x: cx - 4.6 * s - Math.cos(ang) * 1.2 * s,
+          y: baseY + 1.5 * s + Math.sin(ang) * 1.2 * s,
+          z: cz,
+          s: s * 0.9,
+          color: jitterColor(0xb88936, 0.04)
+        });
+      }
+      // Brass stem if tall
+      let waxStartY = baseY + s * 1.2;
+      if (tall) {
+        for (let iy = 1; iy <= 4; iy++) {
+          const rad = (iy === 1 || iy === 4) ? 1.7 : 1.1;
+          for (let ix = -2; ix <= 2; ix++) {
+            for (let iz = -2; iz <= 2; iz++) {
+              if (Math.hypot(ix, iz) <= rad) {
+                deskBrassVoxels.push({
+                  x: cx + ix * s, y: baseY + iy * s + s * 0.5, z: cz + iz * s,
+                  s, color: jitterColor(0xcda048, 0.04)
+                });
+              }
+            }
+          }
+        }
+        waxStartY = baseY + 5.2 * s;
+      }
+
+      // Wax column with melted drips
+      const waxLayers = tall ? 11 : 7;
+      for (let iy = 0; iy < waxLayers; iy++) {
+        for (let ix = -2; ix <= 2; ix++) {
+          for (let iz = -2; iz <= 2; iz++) {
+            const r = Math.hypot(ix, iz);
+            const topMelt = iy >= waxLayers - 2 && ix === 1 && iz === 1;
+            if (r <= 1.65 && !topMelt) {
+              deskMatteVoxels.push({
+                x: cx + ix * s, y: waxStartY + iy * s, z: cz + iz * s,
+                s, color: jitterColor(0xf2e4c8, 0.03)
+              });
+            }
+          }
+        }
+      }
+      // Wax drip beads
+      for (let d = 0; d < 3; d++) {
+        deskMatteVoxels.push({
+          x: cx + 1.55 * s, y: waxStartY + (waxLayers - 2 - d) * s, z: cz + 0.4 * s,
+          s: s * 0.85, color: 0xf7ebd2
+        });
+      }
+
+      // Wick
+      const flameBaseY = waxStartY + waxLayers * s;
+      deskMatteVoxels.push({
+        x: cx, y: flameBaseY, z: cz,
+        sx: s * 0.4, sy: s * 0.9, sz: s * 0.4, color: 0x1a1513
+      });
+
+      // Animated voxel flame group + flickering PointLight
+      const flameGroup = new THREE.Group();
+      flameGroup.position.set(cx, flameBaseY + s * 1.1, cz);
+
+      const coreFlame = new THREE.Mesh(
+        new THREE.BoxGeometry(s * 0.95, s * 1.75, s * 0.95),
+        new THREE.MeshBasicMaterial({ color: 0xfff0a8 })
+      );
+      flameGroup.add(coreFlame);
+
+      const tipFlame = new THREE.Mesh(
+        new THREE.BoxGeometry(s * 0.65, s * 1.1, s * 0.65),
+        new THREE.MeshBasicMaterial({ color: 0xff8b24 })
+      );
+      tipFlame.position.y = s * 1.1;
+      flameGroup.add(tipFlame);
+      totalVoxelCount += 2;
+
+      const light = new THREE.PointLight(0xff9c3b, 2.2, 13.5, 1.65);
+      light.position.set(0, s * 1.6, 0);
+      flameGroup.add(light);
+
+      deskGroup.add(flameGroup);
+      candleFlames.push({
+        group: flameGroup,
+        tip: tipFlame,
+        light,
+        phase: Math.random() * 10,
+        baseIntensity: tall ? 2.5 : 2.1
+      });
+    }
+
+    // Left Desk Props: Candlestick, Stacked Books, Magnifying Glass
+    addVoxelCandle(-6.6, 0, -1.55, true);
+    let leftStackY = 0;
+    leftStackY = addVoxelBook(-7.35, leftStackY, 1.35, 2.1, 0.44, 2.8, 0.16, 0x6b2020, 0xd8aa4c);
+    leftStackY = addVoxelBook(-7.25, leftStackY, 1.42, 1.95, 0.38, 2.55, -0.09, 0x4f301e, 0xd4a448);
+    addVoxelBook(-7.32, leftStackY, 1.38, 1.75, 0.36, 2.35, 0.28, 0x802b24, 0xe0b558);
+
+    // Brass-rimmed Magnifying Glass (Left Foreground)
+    {
+      const mx = -5.1, mz = 2.9, mRot = -0.58, s = 0.095;
+      const cosM = Math.cos(mRot), sinM = Math.sin(mRot);
+      // Circular brass voxel rim
+      for (let a = 0; a < 24; a++) {
+        const ang = (a / 24) * Math.PI * 2;
+        const lx = Math.cos(ang) * 0.72;
+        const lz = Math.sin(ang) * 0.72;
+        const wx = mx + lx * cosM - lz * sinM;
+        const wz = mz + lx * sinM + lz * cosM;
+        deskBrassVoxels.push({ x: wx, y: 0.13, z: wz, sx: s * 1.15, sy: s * 1.35, sz: s * 1.15, ry: mRot, color: jitterColor(0xd2a44b, 0.04) });
+      }
+      // Turned wood handle
+      for (let i = 0; i < 12; i++) {
+        const lx = 0.78 + i * 0.11;
+        const wx = mx + lx * cosM;
+        const wz = mz + lx * sinM;
+        const isBrassFerrule = i < 2 || i === 11;
+        const rad = (i === 11 || i === 0) ? 1.15 : 1.0;
+        const targetArr = isBrassFerrule ? deskBrassVoxels : deskMatteVoxels;
+        targetArr.push({
+          x: wx, y: 0.13, z: wz,
+          sx: 0.11, sy: s * 1.3 * rad, sz: s * 1.3 * rad,
+          ry: mRot,
+          color: isBrassFerrule ? 0xc89a42 : jitterColor(0x3f2314, 0.04)
+        });
+      }
+      // Subtle translucent lens
+      const lens = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.67, 0.67, 0.05, 20),
+        new THREE.MeshPhysicalMaterial({
+          color: 0xe6f8ff, roughness: 0.05, metalness: 0.0,
+          transmission: 0.85, ior: 1.4, thickness: 0.12, transparent: true
+        })
+      );
+      lens.position.set(mx, 0.13, mz);
+      deskGroup.add(lens);
+    }
+
+    // Right Desk Props: Inkwell & White Quill Feather, Second Candle on Books, Brass Spyglass
+    {
+      // Dark Inkwell
+      const ix0 = 6.15, iz0 = 0.65, s = 0.11;
+      for (let iy = 0; iy < 5; iy++) {
+        const rad = iy === 4 ? 1.4 : (iy === 3 ? 2.1 : 2.6);
+        for (let ix = -3; ix <= 3; ix++) {
+          for (let iz = -3; iz <= 3; iz++) {
+            const r = Math.hypot(ix, iz);
+            if (r <= rad && (iy === 0 || iy === 4 || r > rad - 1.1)) {
+              if (iy === 4) {
+                deskBrassVoxels.push({ x: ix0 + ix * s, y: (iy + 0.5) * s, z: iz0 + iz * s, s, color: 0xc49540 });
+              } else {
+                deskMatteVoxels.push({ x: ix0 + ix * s, y: (iy + 0.5) * s, z: iz0 + iz * s, s, color: jitterColor(0x1f2128, 0.04) });
+              }
+            }
+          }
+        }
+      }
+      // White Quill Feather Pen angling gracefully out of the inkwell
+      const qs = 0.085;
+      for (let i = 0; i < 24; i++) {
+        const t = i / 23;
+        const qx = ix0 + 0.04 + t * 1.12 + Math.pow(t, 2) * 0.22;
+        const qy = 0.42 + t * 1.85 - Math.pow(t, 2.2) * 0.18;
+        const qz = iz0 - 0.02 - t * 0.24;
+        // Quill shaft
+        deskMatteVoxels.push({
+          x: qx, y: qy, z: qz, s: qs * 0.85,
+          color: i < 5 ? 0x1e1d24 : 0xf2ede0
+        });
+        // Delicate white feather vanes above shaft base
+        if (i >= 6) {
+          const vaneWidth = Math.sin(((i - 5) / 18) * Math.PI) * 3.1;
+          for (let v = 1; v <= Math.ceil(vaneWidth); v++) {
+            const notch = (i === 13 && v > 1);
+            if (!notch) {
+              deskMatteVoxels.push({
+                x: qx - v * qs * 0.55, y: qy + v * qs * 0.68, z: qz + v * qs * 0.18,
+                s: qs * 0.92, color: jitterColor(0xfaf8f2, 0.025)
+              });
+              deskMatteVoxels.push({
+                x: qx + v * qs * 0.68, y: qy - v * qs * 0.45, z: qz - v * qs * 0.15,
+                s: qs * 0.92, color: jitterColor(0xf4efe4, 0.025)
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Second Candle on Stacked Books (Right Rear)
+    let rightStackY = 0;
+    rightStackY = addVoxelBook(7.55, rightStackY, -1.75, 2.25, 0.46, 2.75, -0.22, 0x3b4832, 0xd8aa4c);
+    rightStackY = addVoxelBook(7.45, rightStackY, -1.68, 2.0, 0.40, 2.5, 0.12, 0x6b2a22, 0xdfb155);
+    addVoxelCandle(7.45, rightStackY, -1.68, false);
+
+    // Brass Spyglass (Right Foreground Corner)
+    {
+      const sx0 = 4.65, sz0 = 3.25, rot = 0.46;
+      const cosS = Math.cos(rot), sinS = Math.sin(rot);
+      const segs = [
+        { len: 10, rad: 0.36, mat: 'leather' },
+        { len: 2, rad: 0.40, mat: 'brass' },
+        { len: 8, rad: 0.30, mat: 'brass' },
+        { len: 2, rad: 0.34, mat: 'brass' },
+        { len: 6, rad: 0.24, mat: 'brass' }
+      ];
+      let cursor = 0;
+      const vs = 0.09;
+      for (const seg of segs) {
+        for (let i = 0; i < seg.len; i++) {
+          const lx = cursor;
+          const ringSteps = Math.max(8, Math.round(seg.rad * 34));
+          for (let a = 0; a < ringSteps; a++) {
+            const ang = (a / ringSteps) * Math.PI * 2;
+            const ly = 0.40 + Math.sin(ang) * seg.rad;
+            const lz = Math.cos(ang) * seg.rad;
+            const wx = sx0 + lx * cosS - lz * sinS;
+            const wz = sz0 + lx * sinS + lz * cosS;
+            if (seg.mat === 'brass') {
+              deskBrassVoxels.push({ x: wx, y: ly, z: wz, s: vs, ry: rot, color: jitterColor(0xcfa044, 0.05) });
+            } else {
+              deskMatteVoxels.push({ x: wx, y: ly, z: wz, s: vs, ry: rot, color: jitterColor(0x4a2617, 0.04) });
+            }
+          }
+          cursor += vs * 0.96;
+        }
+      }
+    }
+
+    // 5C. Background Study Wall & Dark Wooden Lattice Window
+    const WALL_Z = -5.65;
+    const WIN_X = 6.6;
+    const WIN_Y_BOT = 1.05;
+    const WIN_Y_TOP = 9.45;
+    const WS = 0.55;
+
+    for (let ix = -26; ix <= 26; ix++) {
+      for (let iy = -2; iy <= 22; iy++) {
+        const x = ix * WS;
+        const y = iy * WS;
+        const insideWin = Math.abs(x) < WIN_X && y > WIN_Y_BOT && y < WIN_Y_TOP;
+        if (insideWin) continue;
+        // Wainscoting darker lower wall, warm dark plaster/wood upper wall
+        const isLower = y < 1.6;
+        const col = isLower ? 0x261a14 : 0x201c22;
+        deskWoodVoxels.push({
+          x, y, z: WALL_Z,
+          sx: WS * 0.99, sy: WS * 0.99, sz: 0.45,
+          color: jitterColor(col, 0.025)
+        });
+      }
+    }
+
+    // Window outer wooden frame & deep windowsill
+    const FS = 0.28;
+    for (let x = -WIN_X - 0.3; x <= WIN_X + 0.3; x += FS) {
+      // Deep windowsill
+      deskWoodVoxels.push({ x, y: WIN_Y_BOT - 0.08, z: WALL_Z + 0.32, sx: FS, sy: 0.26, sz: 0.95, color: jitterColor(0x362014, 0.03) });
+      // Top header beam
+      deskWoodVoxels.push({ x, y: WIN_Y_TOP + 0.08, z: WALL_Z + 0.16, sx: FS, sy: 0.34, sz: 0.65, color: jitterColor(0x2f1b11, 0.03) });
+    }
+    for (let y = WIN_Y_BOT; y <= WIN_Y_TOP; y += FS) {
+      deskWoodVoxels.push({ x: -WIN_X - 0.08, y, z: WALL_Z + 0.16, sx: 0.32, sy: FS, sz: 0.65, color: jitterColor(0x2f1b11, 0.03) });
+      deskWoodVoxels.push({ x: WIN_X + 0.08, y, z: WALL_Z + 0.16, sx: 0.32, sy: FS, sz: 0.65, color: jitterColor(0x2f1b11, 0.03) });
+    }
+
+    // Dark Wooden Lattice Mullions inside the window
+    const vBars = [-3.3, 0.0, 3.3];
+    const hBars = [3.15, 5.25, 7.35];
+    const LS = 0.22;
+    for (const bx of vBars) {
+      for (let y = WIN_Y_BOT + 0.1; y <= WIN_Y_TOP - 0.1; y += LS) {
+        deskWoodVoxels.push({ x: bx, y, z: WALL_Z + 0.12, sx: 0.17, sy: LS, sz: 0.24, color: jitterColor(0x2b1910, 0.03) });
+      }
+    }
+    for (const by of hBars) {
+      for (let x = -WIN_X + 0.1; x <= WIN_X - 0.1; x += LS) {
+        deskWoodVoxels.push({ x, y: by, z: WALL_Z + 0.12, sx: LS, sy: 0.17, sz: 0.24, color: jitterColor(0x2b1910, 0.03) });
+      }
+    }
+
+    // =========================================================================
+    // 6. BRASS GIMBAL STAND (STATIONARY BASE + CURVED GIMBAL ARC)
+    // =========================================================================
+    const GS = 0.11;
+    // Weighted circular stepped brass base
+    const baseTiers = [
+      { y: 0.09, rMin: 0.0, rMax: 1.72 },
+      { y: 0.20, rMin: 0.0, rMax: 1.56 },
+      { y: 0.31, rMin: 0.0, rMax: 1.25 },
+      { y: 0.42, rMin: 0.0, rMax: 0.85 }
+    ];
+    for (const tier of baseTiers) {
+      const steps = Math.ceil(tier.rMax / GS);
+      for (let ix = -steps; ix <= steps; ix++) {
+        for (let iz = -steps; iz <= steps; iz++) {
+          const r = Math.hypot(ix * GS, iz * GS);
+          if (r >= tier.rMin && r <= tier.rMax) {
+            // Hollow inner optimization on lowest tier
+            if (tier.y > 0.12 || r > 1.1 || (ix + iz) % 2 === 0) {
+              deskBrassVoxels.push({
+                x: ix * GS, y: tier.y, z: iz * GS, s: GS,
+                color: jitterColor(0xc5973d, 0.05)
+              });
+            }
+          }
+        }
+      }
+    }
+    // Turned pedestal column rising to the curved gimbal arc
+    for (let iy = 0; iy < 8; iy++) {
+      const y = 0.52 + iy * GS;
+      const rad = (iy === 0 || iy === 4 || iy === 7) ? 0.46 : 0.32;
+      const n = Math.ceil(rad / GS);
+      for (let ix = -n; ix <= n; ix++) {
+        for (let iz = -n; iz <= n; iz++) {
+          if (Math.hypot(ix * GS, iz * GS) <= rad) {
+            deskBrassVoxels.push({ x: ix * GS, y, z: iz * GS, s: GS, color: jitterColor(0xd2a44a, 0.05) });
+          }
+        }
+      }
+    }
+    // Curved U-shaped gimbal arc in YZ plane embracing the bottle up to pivot trunnions
+    const ARC_R = 2.09;
+    const ARC_STEPS = 44;
+    for (let i = 0; i <= ARC_STEPS; i++) {
+      const ang = -Math.PI + (i / ARC_STEPS) * Math.PI; // -PI (back) -> -PI/2 (bottom) -> 0 (front)
+      const az = Math.cos(ang) * ARC_R;
+      const ay = BOTTLE_PIVOT_Y + Math.sin(ang) * ARC_R;
+      // Double thickness voxel band
+      for (let dx = -1; dx <= 1; dx++) {
+        deskBrassVoxels.push({
+          x: dx * GS * 0.92, y: ay, z: az,
+          sx: GS * 0.96, sy: GS * 1.12, sz: GS * 1.12,
+          color: jitterColor(dx === 0 ? 0xdcb056 : 0xb58632, 0.04)
+        });
+      }
+    }
+    // Decorative brass trunnion pivot housings at z = +/- ARC_R
+    for (const side of [-1, 1]) {
+      for (let ix = -1; ix <= 1; ix++) {
+        for (let iy = -1; iy <= 1; iy++) {
+          deskBrassVoxels.push({
+            x: ix * GS, y: BOTTLE_PIVOT_Y + iy * GS, z: side * (ARC_R + 0.08),
+            s: GS * 1.05, color: jitterColor(0xe0b760, 0.04)
+          });
+        }
+      }
+      // Cap finial
+      deskBrassVoxels.push({
+        x: 0, y: BOTTLE_PIVOT_Y, z: side * (ARC_R + 0.22),
+        s: GS * 1.15, color: 0xf0c974
+      });
+    }
+
+    // Build batched static desk + stand meshes
+    deskGroup.add(buildVoxelInstancedMesh(deskWoodVoxels, woodDeskMat));
+    deskGroup.add(buildVoxelInstancedMesh(deskMatteVoxels, matteVoxelMat));
+    deskGroup.add(buildVoxelInstancedMesh(deskBrassVoxels, brassVoxelMat));
+
+    // =========================================================================
+    // 7. EXTERIOR SKY, SUN, MOON, STARS, EXTERIOR CLOUDS & SUNBEAMS
+    // =========================================================================
+    const skyUniforms = {
+      uTopColor: { value: WEATHER_PRESETS.sunny.skyTop.clone() },
+      uMidColor: { value: WEATHER_PRESETS.sunny.skyMid.clone() },
+      uBotColor: { value: WEATHER_PRESETS.sunny.skyBot.clone() },
+      uLightning: { value: 0.0 }
+    };
+
+    const skyBackdrop = new THREE.Mesh(
+      new THREE.PlaneGeometry(34, 24),
+      new THREE.ShaderMaterial({
+        uniforms: skyUniforms,
+        vertexShader: `
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uTopColor;
+          uniform vec3 uMidColor;
+          uniform vec3 uBotColor;
+          uniform float uLightning;
+          varying vec2 vUv;
+          void main() {
+            float h = clamp(vUv.y, 0.0, 1.0);
+            vec3 col = h < 0.45
+              ? mix(uBotColor, uMidColor, smoothstep(0.0, 0.45, h))
+              : mix(uMidColor, uTopColor, smoothstep(0.45, 1.0, h));
+            col += vec3(0.55, 0.68, 0.9) * uLightning * 0.7;
+            gl_FragColor = vec4(col, 1.0);
+          }
+        `,
+        depthWrite: false
+      })
+    );
+    skyBackdrop.position.set(0, 6.2, -13.5);
+    scene.add(skyBackdrop);
+
+    // Exterior Voxel Sun (Sunny)
+    const sunVoxelGroup = new THREE.Group();
+    sunVoxelGroup.position.set(4.1, 8.2, -12.6);
+    const sunMat = new THREE.MeshBasicMaterial({ color: 0xfff3b8, transparent: true, opacity: 1.0 });
+    const sunVoxels = [];
+    for (let ix = -3; ix <= 3; ix++) {
+      for (let iy = -3; iy <= 3; iy++) {
+        if (Math.hypot(ix, iy) <= 3.15) {
+          sunVoxels.push({ x: ix * 0.34, y: iy * 0.34, z: 0, s: 0.34, color: Math.hypot(ix, iy) < 2 ? 0xfffce0 : 0xffdf7a });
+        }
+      }
+    }
+    sunVoxelGroup.add(buildVoxelInstancedMesh(sunVoxels, sunMat, { castShadow: false, receiveShadow: false }));
+    scene.add(sunVoxelGroup);
+
+    // Exterior Voxel Moon (Night)
+    const moonVoxelGroup = new THREE.Group();
+    moonVoxelGroup.position.set(-3.6, 8.35, -12.5);
+    const moonMat = new THREE.MeshBasicMaterial({ color: 0xe6f0ff, transparent: true, opacity: 0.0 });
+    const moonVoxels = [];
+    for (let ix = -3; ix <= 3; ix++) {
+      for (let iy = -3; iy <= 3; iy++) {
+        const r = Math.hypot(ix, iy);
+        const cutout = Math.hypot(ix - 1.5, iy - 0.8);
+        if (r <= 3.05 && cutout >= 2.2) {
+          moonVoxels.push({ x: ix * 0.32, y: iy * 0.32, z: 0, s: 0.32, color: r < 2.2 ? 0xf6faff : 0xc6dbff });
+        }
+      }
+    }
+    moonVoxelGroup.add(buildVoxelInstancedMesh(moonVoxels, moonMat, { castShadow: false, receiveShadow: false }));
+    scene.add(moonVoxelGroup);
+
+    // Exterior Voxel Stars (Night)
+    const STAR_COUNT = 120;
+    const starMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.0 });
+    const starMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.11, 0.11, 0.11), starMat, STAR_COUNT);
+    const starData = [];
+    const dummyObj = new THREE.Object3D();
+    for (let i = 0; i < STAR_COUNT; i++) {
+      const sx = (rng() - 0.5) * 18;
+      const sy = 1.6 + rng() * 9.5;
+      const sz = -12.8 - rng() * 0.4;
+      const phase = rng() * Math.PI * 2;
+      const speed = 1.2 + rng() * 2.6;
+      const sc = 0.65 + rng() * 1.1;
+      starData.push({ x: sx, y: sy, z: sz, phase, speed, sc });
+      dummyObj.position.set(sx, sy, sz);
+      dummyObj.scale.setScalar(sc);
+      dummyObj.updateMatrix();
+      starMesh.setMatrixAt(i, dummyObj.matrix);
+      starMesh.setColorAt(i, new THREE.Color().setHSL(0.58 + rng() * 0.14, 0.45, 0.85 + rng() * 0.15));
+    }
+    starMesh.instanceMatrix.needsUpdate = true;
+    starMesh.instanceColor.needsUpdate = true;
+    totalVoxelCount += STAR_COUNT;
+    scene.add(starMesh);
+
+    // Exterior Voxel Clouds drifting behind the lattice window
+    const extCloudData = [];
+    const extCloudMat = new THREE.MeshStandardMaterial({ roughness: 0.9, metalness: 0.0 });
+    const extCloudCenters = [
+      { x: -6.5, y: 7.4, z: -11.2, r: 1.5, sp: 0.22 },
+      { x: -1.2, y: 8.1, z: -11.6, r: 1.9, sp: 0.17 },
+      { x: 4.8, y: 6.9, z: -10.9, r: 1.6, sp: 0.25 },
+      { x: 9.2, y: 8.3, z: -11.8, r: 1.7, sp: 0.19 },
+      { x: -9.8, y: 5.5, z: -11.4, r: 1.4, sp: 0.21 }
+    ];
+    for (const c of extCloudCenters) {
+      const cs = 0.46;
+      for (let ix = -3; ix <= 3; ix++) {
+        for (let iy = -1; iy <= 2; iy++) {
+          for (let iz = -1; iz <= 1; iz++) {
+            const d = Math.hypot(ix * 0.62, iy * 1.05, iz * 1.1);
+            if (d < c.r * (0.85 + rng() * 0.28)) {
+              extCloudData.push({
+                cx: c.x, cy: c.y, cz: c.z, sp: c.sp,
+                ox: ix * cs, oy: iy * cs, oz: iz * cs, s: cs,
+                shade: 0.88 + iy * 0.05 + rng() * 0.05
+              });
+            }
+          }
+        }
+      }
+    }
+    const extCloudMesh = new THREE.InstancedMesh(new THREE.BoxGeometry(0.97, 0.97, 0.97), extCloudMat, extCloudData.length);
+    totalVoxelCount += extCloudData.length;
+    scene.add(extCloudMesh);
+
+    // Warm Sunbeam Shafts streaming diagonally through the window in Sunny mode
+    const sunbeamGroup = new THREE.Group();
+    const sunbeamMat = new THREE.MeshBasicMaterial({
+      color: 0xffe9b5,
+      transparent: true,
+      opacity: 0.12,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+      side: THREE.DoubleSide
+    });
+    for (let i = 0; i < 4; i++) {
+      const beam = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 13.5), sunbeamMat);
+      beam.position.set(-3.6 + i * 2.5, 4.6, -2.0);
+      beam.rotation.set(0.55, 0.18, -0.22);
+      sunbeamGroup.add(beam);
+    }
+    scene.add(sunbeamGroup);
+
+    // =========================================================================
+    // 8. BOTTLE PIVOT GROUP: COLLAR, CORK, GLASS SHELL & INTERIOR WORLD
+    // =========================================================================
+    const bottlePivotGroup = new THREE.Group();
+    bottlePivotGroup.position.set(0, BOTTLE_PIVOT_Y, 0);
+    scene.add(bottlePivotGroup);
+
+    // 8A. Snug Antique Brass Gimbal Collar + Pivot Pins (tilts with bottle)
+    const collarVoxels = [];
+    const COLLAR_R = BOTTLE_R_OUTER + 0.085;
+    const COLLAR_STEPS = 54;
+    for (let i = 0; i < COLLAR_STEPS; i++) {
+      const ang = (i / COLLAR_STEPS) * Math.PI * 2;
+      const cy = Math.sin(ang) * COLLAR_R;
+      const cz = Math.cos(ang) * COLLAR_R;
+      for (let dx = -1; dx <= 1; dx++) {
+        const isRivet = dx === 0 && i % 9 === 0;
+        collarVoxels.push({
+          x: dx * 0.105, y: cy, z: cz,
+          sx: 0.105, sy: 0.115, sz: 0.115,
+          color: jitterColor(isRivet ? 0xf2ca75 : 0xc89a42, 0.04)
+        });
+      }
+    }
+    // Trunnion pins bridging collar to outer gimbal arc
+    for (const side of [-1, 1]) {
+      collarVoxels.push({ x: 0, y: 0, z: side * (COLLAR_R + 0.11), sx: 0.14, sy: 0.14, sz: 0.18, color: 0xdfb45c });
+    }
+    bottlePivotGroup.add(buildVoxelInstancedMesh(collarVoxels, brassVoxelMat));
+
+    // 8B. Stepped Voxel Cork Stopper on the Right Neck
+    const corkVoxels = [];
+    const CORK_S = 0.095;
+    for (let ix = 0; ix < 14; ix++) {
+      const x = 4.62 + ix * CORK_S;
+      const isPlug = x < 5.26;
+      // Stepped vintage cork profile: narrower inside neck, stepped wider outside lip
+      const rad = isPlug
+        ? lerp(0.42, 0.49, (x - 4.62) / 0.64)
+        : (ix === 13 ? 0.62 : (ix >= 11 ? 0.72 : 0.75));
+      const n = Math.ceil(rad / CORK_S);
+      for (let iy = -n; iy <= n; iy++) {
+        for (let iz = -n; iz <= n; iz++) {
+          const r = Math.hypot(iy * CORK_S, iz * CORK_S);
+          if (r <= rad) {
+            const isOuter = ix === 0 || ix === 13 || r > rad - CORK_S * 1.15;
+            if (!isOuter) continue;
+            const pore = rng() < 0.13;
+            const baseHex = pore ? 0x7c5432 : (isPlug ? 0xae7f4f : 0xc2935e);
+            corkVoxels.push({
+              x, y: iy * CORK_S, z: iz * CORK_S, s: CORK_S,
+              color: jitterColor(baseHex, 0.06)
+            });
+          }
+        }
+      }
+    }
+    bottlePivotGroup.add(buildVoxelInstancedMesh(corkVoxels, matteVoxelMat));
+
+    // 8C. Realistic Vintage Physical Glass Bottle + Subtle Fresnel Rim
+    function buildBottleGlass() {
+      const pts = [];
+      // Indented vintage punt base at left end
+      pts.push(new THREE.Vector2(0.001, BOTTLE_X_MIN + 0.24));
+      pts.push(new THREE.Vector2(0.55, BOTTLE_X_MIN + 0.16));
+      pts.push(new THREE.Vector2(1.05, BOTTLE_X_MIN + 0.02));
+      const steps = 68;
+      for (let i = 1; i <= steps; i++) {
+        const x = lerp(BOTTLE_X_MIN + 0.04, BOTTLE_LIP_END, i / steps);
+        const r = getBottleOuterRadius(x);
+        pts.push(new THREE.Vector2(Math.max(0.001, r), x));
+      }
+      // Lip inward bevel
+      pts.push(new THREE.Vector2(0.49, BOTTLE_LIP_END));
+      pts.push(new THREE.Vector2(0.48, BOTTLE_NECK_END));
+
+      const latheGeo = new THREE.LatheGeometry(pts, 56);
+      latheGeo.rotateZ(-Math.PI / 2); // Map Lathe +Y to Bottle +X
+
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        color: 0xf4fffd,
+        metalness: 0.0,
+        roughness: 0.038,
+        transmission: 0.94,
+        ior: 1.15,
+        thickness: 0.28,
+        attenuationColor: new THREE.Color(0xdcf5f1),
+        attenuationDistance: 14.0,
+        specularIntensity: 1.0,
+        specularColor: new THREE.Color(0xffffff),
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.03,
+        envMapIntensity: 1.6,
+        transparent: true,
+        opacity: 1.0,
+        depthWrite: false
+      });
+
+      const glassMesh = new THREE.Mesh(latheGeo, glassMat);
+      glassMesh.renderOrder = 10;
+      bottlePivotGroup.add(glassMesh);
+
+      // Subtle Fresnel glass highlight rim & specular edge
+      const fresnelUniforms = {
+        uRimColor: { value: WEATHER_PRESETS.sunny.glassTint.clone() },
+        uFlash: { value: 0.0 }
+      };
+      const fresnelMat = new THREE.ShaderMaterial({
+        uniforms: fresnelUniforms,
+        vertexShader: `
+          varying vec3 vNormalW;
+          varying vec3 vViewDirW;
+          void main() {
+            vec4 worldPos = modelMatrix * vec4(position, 1.0);
+            vNormalW = normalize(mat3(modelMatrix) * normal);
+            vViewDirW = normalize(cameraPosition - worldPos.xyz);
+            gl_Position = projectionMatrix * viewMatrix * worldPos;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uRimColor;
+          uniform float uFlash;
+          varying vec3 vNormalW;
+          varying vec3 vViewDirW;
+          void main() {
+            float ndv = abs(dot(normalize(vNormalW), normalize(vViewDirW)));
+            float fresnel = pow(1.0 - ndv, 3.1);
+            // Crisp top specular streak
+            vec3 lightDir = normalize(vec3(0.25, 0.92, 0.35));
+            vec3 halfVec = normalize(lightDir + normalize(vViewDirW));
+            float spec = pow(max(dot(normalize(vNormalW), halfVec), 0.0), 72.0);
+            vec3 col = uRimColor * fresnel * (0.62 + uFlash * 1.1) + vec3(1.0) * spec * (0.78 + uFlash * 0.8);
+            float alpha = clamp(fresnel * 0.42 + spec * 0.65, 0.0, 0.85);
+            gl_FragColor = vec4(col, alpha);
+          }
+        `,
+        transparent: true,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      const fresnelMesh = new THREE.Mesh(latheGeo, fresnelMat);
+      fresnelMesh.scale.setScalar(1.003);
+      fresnelMesh.renderOrder = 11;
+      bottlePivotGroup.add(fresnelMesh);
+
+      return { glassMesh, fresnelUniforms };
+    }
+    const { fresnelUniforms } = buildBottleGlass();
+
+    // Invisible Raycast Proxy Colliders for Effortless Tipping & Sky Clicking
+    const bottleDragCollider = new THREE.Mesh(
+      new THREE.CylinderGeometry(BOTTLE_R_OUTER * 1.05, BOTTLE_R_OUTER * 1.05, 8.8, 16),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    bottleDragCollider.rotation.z = Math.PI / 2;
+    bottleDragCollider.position.x = 0.85;
+    bottlePivotGroup.add(bottleDragCollider);
+
+    const bottleSkyCollider = new THREE.Mesh(
+      new THREE.BoxGeometry(6.4, 1.85, 3.2),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    bottleSkyCollider.position.set(-0.2, 0.92, 0);
+    bottlePivotGroup.add(bottleSkyCollider);
+
+    const windowSkyCollider = new THREE.Mesh(
+      new THREE.PlaneGeometry(WIN_X * 2, WIN_Y_TOP - WIN_Y_BOT),
+      new THREE.MeshBasicMaterial({ visible: false })
+    );
+    windowSkyCollider.position.set(0, (WIN_Y_BOT + WIN_Y_TOP) * 0.5, WALL_Z + 0.05);
+    scene.add(windowSkyCollider);
+
+    // =========================================================================
+    // 9. MINIATURE VOXEL THREE-MASTED TALL SHIP
+    // =========================================================================
+    const shipGroup = new THREE.Group();
+    bottlePivotGroup.add(shipGroup);
+
+    const shipWoodVoxels = [];
+    const shipBrassVoxels = [];
+    const shipCabinVoxels = [];
+    const sailVoxelData = [];   // Dynamic billowing sail voxels
+    const pennantVoxelData = []; // Dynamic waving masthead pennants
+
+    const SV = 0.068; // Voxel scale of the miniature tall ship
+
+    function addShipVoxel(arr, ix, iy, iz, color, sx = 1, sy = 1, sz = 1) {
+      arr.push({
+        x: ix * SV, y: iy * SV, z: iz * SV,
+        sx: SV * sx, sy: SV * sy, sz: SV * sz,
+        color: color instanceof THREE.Color ? color : jitterColor(color, 0.03)
+      });
+    }
+
+    // 9A. Curved Stepped Wooden Voxel Hull (X: -16 stern to +16 bow)
+    for (let ix = -16; ix <= 16; ix++) {
+      // Normalized longitudinal coordinate
+      const u = ix / 16; // -1 stern .. +1 bow
+      // Classic tall-ship beam taper
+      const bowTaper = u > 0.25 ? Math.pow(Math.max(0, 1 - (u - 0.25) / 0.75), 0.72) : 1.0;
+      const sternTaper = u < -0.45 ? lerp(1.0, 0.68, (-u - 0.45) / 0.55) : 1.0;
+      const halfBeam = Math.round(4.6 * bowTaper * sternTaper);
+
+      // Deck elevation: high stern quarterdeck, low waist, slightly raised forecastle
+      const topY = ix < -7 ? 4 : (ix > 10 ? 3 : 2);
+      const botY = ix > 13 ? 0 : (ix < -13 ? -1 : -3);
+
+      for (let iy = botY; iy <= topY; iy++) {
+        // Hull narrows toward the keel
+        const keelFactor = iy < 0 ? Math.max(0.28, 1 + iy * 0.22) : 1.0;
+        const w = Math.max(0, Math.round(halfBeam * keelFactor));
+
+        for (let iz = -w; iz <= w; iz++) {
+          const isOuterSide = Math.abs(iz) === w || ix === -16 || ix === 16 || iy === botY;
+          const isDeck = iy === topY && Math.abs(iz) < w;
+          const isGunwale = iy === topY && Math.abs(iz) === w;
+
+          // Stern cabin transom glowing windows
+          const isSternWindow = ix === -16 && (iy === 2 || iy === 3) && Math.abs(iz) <= Math.max(1, w - 1) && iz !== 0;
+          const isQuarterWindow = Math.abs(iz) === w && (ix === -14 || ix === -12 || ix === -10) && iy === 3;
+
+          if (isSternWindow || isQuarterWindow) {
+            addShipVoxel(shipCabinVoxels, ix, iy, iz, 0xffbe55);
+            continue;
+          }
+
+          if (isOuterSide || isGunwale) {
+            // Color bands: red lower hull, dark walnut upper hull, gold horizontal trim, cannon ports
+            if (iy <= -1) {
+              addShipVoxel(shipWoodVoxels, ix, iy, iz, 0x992626); // Red anti-fouling lower hull
+            } else if (iy === 1 && Math.abs(iz) === w && ix > -15 && ix < 14) {
+              // Gold horizontal trim stripe
+              addShipVoxel(shipBrassVoxels, ix, iy, iz, 0xdcb04c);
+            } else if (iy === 0 && Math.abs(iz) === w && (ix === -5 || ix === -1 || ix === 3 || ix === 7)) {
+              // Dark recessed cannon ports
+              addShipVoxel(shipWoodVoxels, ix, iy, iz, 0x1a120d);
+            } else if (ix === -16 && iy === 4) {
+              // Ornate gold stern taffrail trim
+              addShipVoxel(shipBrassVoxels, ix, iy, iz, 0xe2b652);
+            } else {
+              addShipVoxel(shipWoodVoxels, ix, iy, iz, isGunwale ? 0x3a2012 : 0x4c2b18);
+            }
+          } else if (isDeck) {
+            // Warm weathered teak deck planking
+            addShipVoxel(shipWoodVoxels, ix, iy, iz, (ix + iz) % 2 === 0 ? 0x8f6743 : 0x835d3b);
+          }
+        }
+      }
+    }
+
+    // Ship's Wheel & Deck Details on Quarterdeck
+    addShipVoxel(shipWoodVoxels, -11, 5, 0, 0x3b2112);
+    addShipVoxel(shipBrassVoxels, -10.5, 5.4, 0, 0xd8a846, 0.5, 1.3, 1.3);
+    // Deck hatch grates
+    for (let hx = -3; hx <= 1; hx++) {
+      for (let hz = -1; hz <= 1; hz++) {
+        addShipVoxel(shipWoodVoxels, hx, 2.5, hz, 0x3d2415, 0.9, 0.45, 0.9);
+      }
+    }
+
+    // Angled Bowsprit extending forward (+X, +Y)
+    for (let i = 0; i < 10; i++) {
+      addShipVoxel(shipWoodVoxels, 15.5 + i * 0.85, 3.0 + i * 0.42, 0, 0x5c361e, 0.95, 0.8, 0.8);
+    }
+
+    // 9B. Three Masts, Crow's Nests, Yardarms & Voxel Rigging
+    const MASTS = [
+      { name: 'mizzen', x: -9.5, topY: 16, yards: [{ y: 8.5, halfW: 3.4, drop: 3.6 }, { y: 13.0, halfW: 2.4, drop: 3.0 }] },
+      { name: 'main',   x: -0.5, topY: 20, yards: [{ y: 8.2, halfW: 5.0, drop: 4.5 }, { y: 13.4, halfW: 4.0, drop: 4.0 }, { y: 17.6, halfW: 2.6, drop: 3.0 }] },
+      { name: 'fore',   x:  8.5, topY: 17, yards: [{ y: 8.0, halfW: 4.3, drop: 4.0 }, { y: 12.8, halfW: 3.3, drop: 3.5 }, { y: 16.0, halfW: 2.0, drop: 2.3 }] }
+    ];
+
+    for (const m of MASTS) {
+      // Mast pole
+      for (let iy = 2; iy <= m.topY; iy++) {
+        const thick = iy < 10 ? 0.95 : 0.72;
+        addShipVoxel(shipWoodVoxels, m.x, iy, 0, 0x59341d, thick, 1.0, thick);
+      }
+      // Crow's nest (fighting top)
+      const nestY = m.name === 'main' ? 12 : 11;
+      for (let nx = -1; nx <= 1; nx++) {
+        for (let nz = -1; nz <= 1; nz++) {
+          addShipVoxel(shipWoodVoxels, m.x + nx * 0.75, nestY, nz * 0.75, 0x3b2112, 0.8, 0.55, 0.8);
+        }
+      }
+
+      // Yardarms & Billowing Cream-White Layered Sails (placed slightly forward of mast so zero clipping!)
+      for (let yi = 0; yi < m.yards.length; yi++) {
+        const yd = m.yards[yi];
+        // Horizontal yardarm (along Z)
+        const halfSteps = Math.ceil(yd.halfW);
+        for (let iz = -halfSteps; iz <= halfSteps; iz++) {
+          addShipVoxel(shipWoodVoxels, m.x + 0.65, yd.y, iz, 0x4c2c18, 0.55, 0.55, 1.0);
+        }
+        // Billowing layered sail voxels hanging from yardarm
+        const rows = Math.round(yd.drop);
+        for (let r = 0; r <= rows; r++) {
+          const vFrac = r / rows; // 0 at top yard, 1 at bottom foot
+          const rowHalfW = Math.round(lerp(yd.halfW, yd.halfW * 1.06, vFrac));
+          for (let iz = -rowHalfW; iz <= rowHalfW; iz++) {
+            const hFrac = rowHalfW > 0 ? iz / rowHalfW : 0; // -1..1
+            // Smooth parabolic billow forward (+X), strictly clear of the mast behind it!
+            const belly = Math.sin(vFrac * Math.PI) * (1.0 - 0.52 * hFrac * hFrac);
+            const baseX = (m.x + 0.95) * SV;
+            const baseY = (yd.y - 0.5 - r * 0.92) * SV;
+            const baseZ = iz * SV * 0.94;
+            const sailHex = (r === rows || Math.abs(iz) === rowHalfW) ? 0xe9dec8 : 0xf7f0df;
+            sailVoxelData.push({
+              baseX, baseY, baseZ,
+              belly,
+              vFrac,
+              hFrac,
+              phase: m.x * 0.25 + yi * 1.1 + iz * 0.35,
+              color: jitterColor(sailHex, 0.022)
+            });
+          }
+        }
+      }
+
+      // Voxel Shrouds (rigging lines from crow's nest down to port/starboard gunwales)
+      for (const side of [-1, 1]) {
+        const steps = 9;
+        for (let k = 1; k < steps; k++) {
+          const t = k / steps;
+          const rx = m.x - t * 0.7;
+          const ry = lerp(nestY, 2.6, t);
+          const rz = side * lerp(0.8, 3.8, t);
+          addShipVoxel(shipWoodVoxels, rx, ry, rz, 0x261d17, 0.32, 0.42, 0.32);
+        }
+      }
+
+      // Tiny Red Masthead Pennants (animated!)
+      for (let p = 0; p < 5; p++) {
+        pennantVoxelData.push({
+          mastX: m.x * SV,
+          mastY: (m.topY + 0.7) * SV,
+          idx: p,
+          phase: m.x * 0.4,
+          color: jitterColor(p < 4 ? 0xcf2929 : 0xe33a32, 0.03)
+        });
+      }
+    }
+
+    // Jib Triangular Sails on the Bowsprit
+    for (let j = 0; j < 2; j++) {
+      const startX = 11.2 + j * 4.2;
+      for (let r = 0; r < 6; r++) {
+        const vFrac = r / 5;
+        const len = Math.max(1, Math.round((1 - vFrac) * 4.5));
+        for (let c = 0; c < len; c++) {
+          const uFrac = c / Math.max(1, len);
+          sailVoxelData.push({
+            baseX: (startX + c * 0.85 + r * 0.42) * SV,
+            baseY: (5.2 + r * 1.05) * SV,
+            baseZ: 0,
+            belly: Math.sin(vFrac * Math.PI) * 0.55,
+            vFrac,
+            hFrac: uFrac - 0.5,
+            phase: j * 1.7 + r * 0.4,
+            isJib: true,
+            color: jitterColor(0xf6eedb, 0.02)
+          });
+        }
+      }
+    }
+
+    // Forestay & Inter-mast Stays (dark voxel rigging cables)
+    function addRiggingLine(x0, y0, x1, y1, steps = 10) {
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        addShipVoxel(shipWoodVoxels, lerp(x0, x1, t), lerp(y0, y1, t), 0, 0x241b16, 0.34, 0.34, 0.34);
+      }
+    }
+    addRiggingLine(8.5, 16.2, 22.8, 6.6, 12);
+    addRiggingLine(-0.5, 18.8, 8.5, 11.5, 9);
+    addRiggingLine(-9.5, 14.8, -0.5, 10.5, 8);
+
+    // 9C. Tiny Navigation Lanterns (Red Port, Green Starboard, Warm Amber Stern & Masthead)
+    const shipCabinMat = new THREE.MeshStandardMaterial({
+      color: 0xffd27a,
+      emissive: new THREE.Color(0xff9c2e),
+      emissiveIntensity: 0.4,
+      roughness: 0.25
+    });
+    const lanternRedMat = new THREE.MeshStandardMaterial({
+      color: 0xff5247, emissive: new THREE.Color(0xff2b1f), emissiveIntensity: 0.6, roughness: 0.2
+    });
+    const lanternGreenMat = new THREE.MeshStandardMaterial({
+      color: 0x47ff92, emissive: new THREE.Color(0x1ce86b), emissiveIntensity: 0.6, roughness: 0.2
+    });
+    const lanternAmberMat = new THREE.MeshStandardMaterial({
+      color: 0xffd166, emissive: new THREE.Color(0xffa726), emissiveIntensity: 0.6, roughness: 0.2
+    });
+    const sailMat = new THREE.MeshStandardMaterial({
+      roughness: 0.86,
+      metalness: 0.0
+    });
+
+    function addEmissiveLantern(ix, iy, iz, mat, sx = 0.95, sy = 1.15, sz = 0.95) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(SV * sx, SV * sy, SV * sz), mat);
+      m.position.set(ix * SV, iy * SV, iz * SV);
+      shipGroup.add(m);
+      totalVoxelCount += 1;
+    }
+    // Port (-Z) red, Starboard (+Z) green, Stern & Mastheads warm amber
+    addEmissiveLantern(11.0, 4.2, -3.5, lanternRedMat, 0.95, 1.15, 0.95);
+    addEmissiveLantern(11.0, 4.2,  3.5, lanternGreenMat, 0.95, 1.15, 0.95);
+    addEmissiveLantern(-16.4, 5.2, 0.0, lanternAmberMat, 1.15, 1.35, 1.15);
+    addEmissiveLantern(-0.5, 12.6, 1.1, lanternAmberMat, 0.85, 1.05, 0.85);
+    addEmissiveLantern(8.5, 11.6, -1.0, lanternAmberMat, 0.85, 1.05, 0.85);
+
+    // Build Ship Meshes
+    shipGroup.add(buildVoxelInstancedMesh(shipWoodVoxels, matteVoxelMat));
+    shipGroup.add(buildVoxelInstancedMesh(shipBrassVoxels, brassVoxelMat));
+    shipGroup.add(buildVoxelInstancedMesh(shipCabinVoxels, shipCabinMat, { castShadow: false, receiveShadow: false }));
+
+    const sailMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(SV * 0.72, SV * 0.96, SV * 0.96),
+      sailMat,
+      sailVoxelData.length
+    );
+    sailMesh.castShadow = true;
+    sailMesh.receiveShadow = true;
+    for (let i = 0; i < sailVoxelData.length; i++) {
+      sailMesh.setColorAt(i, sailVoxelData[i].color);
+    }
+    sailMesh.instanceColor.needsUpdate = true;
+    totalVoxelCount += sailVoxelData.length;
+    shipGroup.add(sailMesh);
+
+    const pennantMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(SV * 0.95, SV * 0.65, SV * 0.35),
+      matteVoxelMat,
+      pennantVoxelData.length
+    );
+    for (let i = 0; i < pennantVoxelData.length; i++) {
+      pennantMesh.setColorAt(i, pennantVoxelData[i].color);
+    }
+    pennantMesh.instanceColor.needsUpdate = true;
+    totalVoxelCount += pennantVoxelData.length;
+    shipGroup.add(pennantMesh);
+
+    // Warm ship glow lights (brighten in Night & Tempest to create warm-vs-cool contrast)
+    const sternLight = new THREE.PointLight(0xffa43b, 0.6, 5.2, 1.8);
+    sternLight.position.set(-1.3, 0.28, 0);
+    shipGroup.add(sternLight);
+
+    const deckLanternLight = new THREE.PointLight(0xffb552, 0.35, 4.4, 1.8);
+    deckLanternLight.position.set(0.2, 0.88, 0.15);
+    shipGroup.add(deckLanternLight);
+
+    // =========================================================================
+    // 10. LIVE SLOSHING VOXEL OCEAN & SPLASH PARTICLES
+    // =========================================================================
+    const WATER_S = 0.142;
+    const WATER_BASE_Y = -0.32;
+    const waterColumns = [];
+
+    for (let x = -3.26; x <= 3.18; x += WATER_S) {
+      const rIn = getBottleInnerRadius(x) - 0.04;
+      if (rIn < 0.32) continue;
+      for (let z = -rIn; z <= rIn; z += WATER_S) {
+        const maxY = Math.sqrt(Math.max(0, rIn * rIn - z * z));
+        if (maxY < 0.16) continue;
+        const distWall = rIn - Math.abs(z);
+        const isPerimeter = distWall < WATER_S * 1.5 || x < -3.05 || x > 2.42;
+        waterColumns.push({
+          x, z,
+          yBottom: -maxY + WATER_S * 0.5,
+          yTop: maxY - WATER_S * 0.5,
+          rIn,
+          isPerimeter,
+          rand: rng()
+        });
+      }
+    }
+
+    // Allocate voxel slots: 1 surface voxel + 1 sub-surface voxel per column + stacked wall voxels on perimeter
+    const MAX_WATER_VOXELS = waterColumns.length * 2 + 1700;
+    const waterMat = new THREE.MeshStandardMaterial({
+      roughness: 0.24,
+      metalness: 0.08,
+      emissive: new THREE.Color(0x000000)
+    });
+    const waterMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(WATER_S * 0.96, WATER_S * 0.96, WATER_S * 0.96),
+      waterMat,
+      MAX_WATER_VOXELS
+    );
+    waterMesh.receiveShadow = true;
+    waterMesh.castShadow = false;
+    totalVoxelCount += Math.min(MAX_WATER_VOXELS, waterColumns.length * 2 + 1200);
+    bottlePivotGroup.add(waterMesh);
+
+    // Dynamic Splash Voxels (erupt when tipping the bottle or on heavy wave crests)
+    const SPLASH_COUNT = 220;
+    const splashParticles = [];
+    const splashMat = new THREE.MeshStandardMaterial({ roughness: 0.2, metalness: 0.0 });
+    const splashMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.082, 0.082, 0.082),
+      splashMat,
+      SPLASH_COUNT
+    );
+    for (let i = 0; i < SPLASH_COUNT; i++) {
+      splashParticles.push({ active: false, x: 0, y: -10, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, isFoam: true });
+      dummyObj.position.set(0, -50, 0);
+      dummyObj.scale.setScalar(0.001);
+      dummyObj.updateMatrix();
+      splashMesh.setMatrixAt(i, dummyObj.matrix);
+      splashMesh.setColorAt(i, new THREE.Color(0xf0fbff));
+    }
+    splashMesh.instanceMatrix.needsUpdate = true;
+    splashMesh.instanceColor.needsUpdate = true;
+    totalVoxelCount += SPLASH_COUNT;
+    bottlePivotGroup.add(splashMesh);
+
+    let splashCursor = 0;
+    function spawnSplash(x, y, z, vx, vy, vz, isFoam = true) {
+      const p = splashParticles[splashCursor];
+      splashCursor = (splashCursor + 1) % SPLASH_COUNT;
+      p.active = true;
+      p.x = x; p.y = y; p.z = z;
+      p.vx = vx; p.vy = vy; p.vz = vz;
+      p.life = 0;
+      p.maxLife = 0.55 + rng() * 0.65;
+      p.isFoam = isFoam;
+    }
+
+    // =========================================================================
+    // 11. INTERIOR BOTTLE SKY: CLOUDS, SEAGULLS, RAIN, LIGHTNING, SHOOTING STAR, WIND GUST
+    // =========================================================================
+    // 11A. Interior Voxel Clouds (fluffy white in Sunny, swirling dark charcoal in Tempest)
+    const intCloudSpecs = [
+      { x: -1.9, y: 1.08, z: -0.35, sp: 0.24, r: 0.42 },
+      { x: -0.4, y: 1.18, z:  0.28, sp: 0.19, r: 0.48 },
+      { x:  1.1, y: 1.12, z: -0.22, sp: 0.22, r: 0.44 },
+      { x:  2.0, y: 0.96, z:  0.18, sp: 0.27, r: 0.34 },
+      { x: -2.4, y: 0.94, z:  0.32, sp: 0.21, r: 0.35 }
+    ];
+    const intCloudVoxels = [];
+    const CS = 0.125;
+    for (let ci = 0; ci < intCloudSpecs.length; ci++) {
+      const c = intCloudSpecs[ci];
+      for (let ix = -3; ix <= 3; ix++) {
+        for (let iy = -1; iy <= 2; iy++) {
+          for (let iz = -2; iz <= 2; iz++) {
+            const d = Math.hypot(ix * 0.11, iy * 0.14, iz * 0.14);
+            if (d < c.r * (0.85 + rng() * 0.3)) {
+              intCloudVoxels.push({
+                ci,
+                ox: ix * CS, oy: iy * CS, oz: iz * CS,
+                shade: 0.85 + iy * 0.06 + rng() * 0.06,
+                stormOnly: ci >= 3 && rng() < 0.45
+              });
+            }
+          }
+        }
+      }
+    }
+    const intCloudMat = new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.0 });
+    const intCloudMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(CS * 0.96, CS * 0.96, CS * 0.96),
+      intCloudMat,
+      intCloudVoxels.length
+    );
+    totalVoxelCount += intCloudVoxels.length;
+    bottlePivotGroup.add(intCloudMesh);
+
+    // 11B. Tiny Circling Voxel Seagulls (Sunny Mode)
+    const GULL_COUNT = 5;
+    const gullVoxelsPerBird = 3; // body + left wing + right wing
+    const gullMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.06, 0.032, 0.085),
+      matteVoxelMat,
+      GULL_COUNT * gullVoxelsPerBird
+    );
+    const gulls = [];
+    for (let i = 0; i < GULL_COUNT; i++) {
+      gulls.push({
+        cx: -1.2 + i * 0.65,
+        cy: 0.92 + (i % 2) * 0.22,
+        cz: (i % 3 - 1) * 0.28,
+        rx: 0.65 + rng() * 0.45,
+        rz: 0.42 + rng() * 0.3,
+        speed: 0.85 + rng() * 0.45,
+        phase: rng() * Math.PI * 2
+      });
+      gullMesh.setColorAt(i * 3 + 0, new THREE.Color(0xfaf8f2));
+      gullMesh.setColorAt(i * 3 + 1, new THREE.Color(0xe6eaef));
+      gullMesh.setColorAt(i * 3 + 2, new THREE.Color(0xe6eaef));
+    }
+    gullMesh.instanceColor.needsUpdate = true;
+    totalVoxelCount += GULL_COUNT * gullVoxelsPerBird;
+    bottlePivotGroup.add(gullMesh);
+
+    // 11C. Slanted Voxel Rain Particles (Tempest Mode)
+    const RAIN_COUNT = 260;
+    const rainDrops = [];
+    const rainMat = new THREE.MeshStandardMaterial({
+      color: 0xaad4eb,
+      roughness: 0.2,
+      emissive: new THREE.Color(0x4a7b99),
+      emissiveIntensity: 0.35
+    });
+    const rainMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.022, 0.14, 0.022),
+      rainMat,
+      RAIN_COUNT
+    );
+    for (let i = 0; i < RAIN_COUNT; i++) {
+      rainDrops.push({
+        x: lerp(-3.0, 2.3, rng()),
+        y: lerp(-0.2, 1.45, rng()),
+        z: lerp(-1.2, 1.2, rng()),
+        speed: 3.6 + rng() * 2.2
+      });
+    }
+    totalVoxelCount += RAIN_COUNT;
+    bottlePivotGroup.add(rainMesh);
+
+    // 11D. Branching Voxel Lightning Bolt (Tempest + Sky Click)
+    const MAX_BOLT_VOXELS = 72;
+    const boltMat = new THREE.MeshBasicMaterial({ color: 0xeaf6ff });
+    const boltMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.068, 0.068, 0.068),
+      boltMat,
+      MAX_BOLT_VOXELS
+    );
+    bottlePivotGroup.add(boltMesh);
+    totalVoxelCount += MAX_BOLT_VOXELS;
+
+    const lightningLight = new THREE.PointLight(0xb8dcff, 0, 14, 1.3);
+    lightningLight.position.set(0, 0.85, 0.1);
+    bottlePivotGroup.add(lightningLight);
+
+    const lightningState = {
+      active: false,
+      timer: 0,
+      duration: 0.34,
+      flashIntensity: 0,
+      nextAutoStrike: 3.2,
+      positions: []
+    };
+
+    function hideBolt() {
+      dummyObj.position.set(0, -50, 0);
+      dummyObj.scale.setScalar(0.001);
+      dummyObj.updateMatrix();
+      for (let i = 0; i < MAX_BOLT_VOXELS; i++) {
+        boltMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      boltMesh.instanceMatrix.needsUpdate = true;
+    }
+    hideBolt();
+
+    function triggerLightning(originX = null) {
+      const startX = originX !== null ? clamp(originX, -2.5, 1.8) : lerp(-2.2, 1.6, rng());
+      const startZ = lerp(-0.65, 0.65, rng());
+      const pts = [];
+
+      // Main jagged trunk descending from clouds to ocean
+      let bx = startX, by = 1.25, bz = startZ;
+      const trunkSteps = 22;
+      for (let i = 0; i < trunkSteps && pts.length < MAX_BOLT_VOXELS; i++) {
+        pts.push({ x: bx, y: by, z: bz, s: 1.15 - i * 0.02 });
+        bx += (rng() - 0.5) * 0.24;
+        by -= 0.072;
+        bz += (rng() - 0.5) * 0.16;
+
+        // Add crisp voxel branches
+        if ((i === 6 || i === 12) && pts.length < MAX_BOLT_VOXELS - 12) {
+          let fx = bx, fy = by, fz = bz;
+          const dirX = rng() < 0.5 ? -1 : 1;
+          for (let b = 0; b < 8 && pts.length < MAX_BOLT_VOXELS; b++) {
+            fx += dirX * (0.06 + rng() * 0.07);
+            fy -= 0.055;
+            fz += (rng() - 0.5) * 0.08;
+            const rLim = getBottleInnerRadius(fx) - 0.12;
+            if (Math.hypot(fy, fz) < rLim) {
+              pts.push({ x: fx, y: fy, z: fz, s: 0.72 });
+            }
+          }
+        }
+      }
+
+      for (let i = 0; i < MAX_BOLT_VOXELS; i++) {
+        if (i < pts.length) {
+          const p = pts[i];
+          dummyObj.position.set(p.x, p.y, p.z);
+          dummyObj.rotation.set(0, 0, 0);
+          dummyObj.scale.setScalar(p.s);
+        } else {
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+        }
+        dummyObj.updateMatrix();
+        boltMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      boltMesh.instanceMatrix.needsUpdate = true;
+
+      lightningLight.position.set(startX, 0.75, startZ);
+      lightningState.active = true;
+      lightningState.timer = 0;
+      lightningState.duration = 0.28 + rng() * 0.16;
+      lightningState.flashIntensity = 1.0;
+
+      audioEngine.playThunder(0.85 + rng() * 0.3);
+    }
+
+    // 11E. Night Shooting Star & Bioluminescent Wave Pulse
+    const SHOOTING_TRAIL = 18;
+    const shootingStarMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.065, 0.065, 0.065),
+      new THREE.MeshBasicMaterial({ color: 0xfff7d6 }),
+      SHOOTING_TRAIL
+    );
+    totalVoxelCount += SHOOTING_TRAIL;
+    bottlePivotGroup.add(shootingStarMesh);
+
+    const shootingStar = { active: false, t: 0, startX: -2.4, endX: 2.1, y0: 1.28, y1: 0.65, z: -0.35 };
+    let biolumPulse = 0;
+
+    function triggerShootingStar() {
+      shootingStar.active = true;
+      shootingStar.t = 0;
+      shootingStar.startX = -2.4 + rng() * 0.5;
+      shootingStar.endX = 1.6 + rng() * 0.6;
+      shootingStar.y0 = 1.12 + rng() * 0.28;
+      shootingStar.y1 = 0.52 + rng() * 0.3;
+      shootingStar.z = (rng() - 0.5) * 0.8;
+      biolumPulse = 1.35;
+      audioEngine.playStarShimmer();
+    }
+
+    // 11F. Sunny Playful Wind Gust Ribbons
+    const GUST_COUNT = 36;
+    const gustMesh = new THREE.InstancedMesh(
+      new THREE.BoxGeometry(0.14, 0.032, 0.032),
+      new THREE.MeshBasicMaterial({ color: 0xf4fcff }),
+      GUST_COUNT
+    );
+    totalVoxelCount += GUST_COUNT;
+    bottlePivotGroup.add(gustMesh);
+
+    const gustParticles = [];
+    for (let i = 0; i < GUST_COUNT; i++) {
+      gustParticles.push({ active: false, x: -3, y: 0.5, z: 0, speed: 4.5, phase: rng() * 6 });
+      dummyObj.position.set(0, -50, 0);
+      dummyObj.scale.setScalar(0.001);
+      dummyObj.updateMatrix();
+      gustMesh.setMatrixAt(i, dummyObj.matrix);
+    }
+    gustMesh.instanceMatrix.needsUpdate = true;
+
+    let gustEnergy = 0;
+    function triggerWindGust() {
+      gustEnergy = 1.4;
+      for (let i = 0; i < GUST_COUNT; i++) {
+        const g = gustParticles[i];
+        g.active = true;
+        g.x = -3.0 - rng() * 2.2;
+        g.y = 0.05 + rng() * 1.15;
+        g.z = (rng() - 0.5) * 1.6;
+        g.speed = 4.2 + rng() * 2.6;
+      }
+      // Also kick up a few joyful whitecap droplets
+      for (let k = 0; k < 14; k++) {
+        spawnSplash(lerp(-1.6, 1.4, rng()), WATER_BASE_Y + 0.1, (rng() - 0.5) * 1.2, 1.2 + rng(), 0.9 + rng() * 0.8, (rng() - 0.5) * 0.5, true);
+      }
+      audioEngine.playGustWhoosh();
+    }
+
+    // =========================================================================
+    // 12. STATE, PHYSICS (BOTTLE GIMBAL + SLOSHING + SHIP) & WEATHER BLENDING
+    // =========================================================================
+    let activeWeatherKey = 'sunny';
+    let targetBeaufort = WEATHER_PRESETS.sunny.defaultBeaufort;
+    let currentBeaufort = targetBeaufort;
+
+    // Live interpolated atmosphere state
+    const theme = {
+      skyTop: WEATHER_PRESETS.sunny.skyTop.clone(),
+      skyMid: WEATHER_PRESETS.sunny.skyMid.clone(),
+      skyBot: WEATHER_PRESETS.sunny.skyBot.clone(),
+      fogColor: WEATHER_PRESETS.sunny.fogColor.clone(),
+      sunColor: WEATHER_PRESETS.sunny.sunColor.clone(),
+      sunIntensity: WEATHER_PRESETS.sunny.sunIntensity,
+      hemiSky: WEATHER_PRESETS.sunny.hemiSky.clone(),
+      hemiGround: WEATHER_PRESETS.sunny.hemiGround.clone(),
+      hemiIntensity: WEATHER_PRESETS.sunny.hemiIntensity,
+      fillColor: WEATHER_PRESETS.sunny.fillColor.clone(),
+      fillIntensity: WEATHER_PRESETS.sunny.fillIntensity,
+      waterDeep: WEATHER_PRESETS.sunny.waterDeep.clone(),
+      waterMid: WEATHER_PRESETS.sunny.waterMid.clone(),
+      waterCrest: WEATHER_PRESETS.sunny.waterCrest.clone(),
+      foamColor: WEATHER_PRESETS.sunny.foamColor.clone(),
+      cloudColor: WEATHER_PRESETS.sunny.cloudColor.clone(),
+      cloudDensity: WEATHER_PRESETS.sunny.cloudDensity,
+      rainAmount: WEATHER_PRESETS.sunny.rainAmount,
+      candleBoost: WEATHER_PRESETS.sunny.candleBoost,
+      cabinGlow: WEATHER_PRESETS.sunny.cabinGlow,
+      lanternGlow: WEATHER_PRESETS.sunny.lanternGlow,
+      biolum: WEATHER_PRESETS.sunny.biolum,
+      sunbeamOpacity: WEATHER_PRESETS.sunny.sunbeamOpacity,
+      starOpacity: WEATHER_PRESETS.sunny.starOpacity,
+      moonOpacity: WEATHER_PRESETS.sunny.moonOpacity,
+      sunDiskOpacity: WEATHER_PRESETS.sunny.sunDiskOpacity,
+      gullVisibility: WEATHER_PRESETS.sunny.gullVisibility,
+      glassTint: WEATHER_PRESETS.sunny.glassTint.clone(),
+      waveBaseEnergy: WEATHER_PRESETS.sunny.waveBaseEnergy
+    };
+
+    // Bottle gimbal & fluid slosh physics
+    const MAX_TILT = 0.35; // ~20 degrees, guaranteed zero desk collision
+    const phys = {
+      bottleAngle: 0,
+      bottleVel: 0,
+      draggingBottle: false,
+      dragTargetAngle: 0,
+      sloshSlope: 0,     // Effective fluid tilt slope inside bottle (radians)
+      sloshVel: 0,
+      sloshWave2: 0,     // Secondary harmonic slosh ripple
+      shipX: -0.25,
+      shipY: WATER_BASE_Y,
+      shipPitch: 0,
+      shipRoll: 0
+    };
+
+    // Wave height evaluator in bottle-local coordinates
+    function sampleOceanHeight(x, z, time) {
+      const windNorm = clamp(currentBeaufort / 10, 0, 1);
+      const amp = (0.045 + Math.pow(windNorm, 1.35) * 0.24) * lerp(0.7, 1.15, theme.waveBaseEnergy) + gustEnergy * 0.055;
+      const freqScale = 1.0 + windNorm * 0.55;
+
+      // Coupled sloshing tilt: positive bottleAngle tips LEFT (-X) down, so water pools at -X (negative slope in X)
+      const sloshTerm = -x * Math.tan(phys.sloshSlope) * 0.92;
+      const sloshSeiche = Math.sin(x * 1.15) * phys.sloshWave2 * 0.22;
+
+      const w1 = Math.sin(x * 1.45 * freqScale - time * (2.1 + windNorm * 2.2) + z * 0.45) * amp;
+      const w2 = Math.cos(x * 2.55 - z * 1.85 + time * (1.8 + windNorm * 1.9)) * amp * 0.48;
+      const w3 = Math.sin((x - z) * 3.8 + time * (3.1 + windNorm * 2.5)) * amp * 0.24;
+
+      return WATER_BASE_Y + sloshTerm + sloshSeiche + w1 + w2 + w3;
+    }
+
+    // =========================================================================
+    // 13. INTERACTIVE CONTROLS (TIP BOTTLE, SKY CLICK, ORBIT, UI, KEYBOARD)
+    // =========================================================================
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+
+    let pointerDownPos = { x: 0, y: 0 };
+    let lastPointerY = 0;
+    let isPointerDown = false;
+    let dragLeverSign = 1;
+    let downHitSky = false;
+    let downHitPointLocal = null;
+
+    function updateNDC(e) {
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+    }
+
+    const toastEl = document.getElementById('toast');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove('visible'), 2200);
+    }
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      isPointerDown = true;
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+      lastPointerY = e.clientY;
+      downHitSky = false;
+      downHitPointLocal = null;
+
+      updateNDC(e);
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      const hitBottle = raycaster.intersectObject(bottleDragCollider, false);
+      const hitBottleSky = raycaster.intersectObject(bottleSkyCollider, false);
+      const hitWinSky = raycaster.intersectObject(windowSkyCollider, false);
+
+      if (hitBottle.length > 0) {
+        const hitWorld = hitBottle[0].point.clone();
+        const hitLocal = bottlePivotGroup.worldToLocal(hitWorld.clone());
+        downHitPointLocal = hitLocal;
+        if (hitBottleSky.length > 0) {
+          downHitSky = true;
+        }
+        // Determine which side of the gimbal pivot was grabbed in screen space
+        const pivotWorld = new THREE.Vector3();
+        bottlePivotGroup.getWorldPosition(pivotWorld);
+        const camRight = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion);
+        const sideDot = hitWorld.clone().sub(pivotWorld).dot(camRight);
+        dragLeverSign = sideDot >= 0 ? -1 : 1;
+
+        phys.draggingBottle = true;
+        phys.dragTargetAngle = phys.bottleAngle;
+        controls.enabled = false;
+        container.classList.add('dragging-bottle');
+      } else {
+        if (hitWinSky.length > 0) downHitSky = true;
+        container.classList.add('dragging-orbit');
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      updateNDC(e);
+      if (phys.draggingBottle && isPointerDown) {
+        const dy = e.clientY - lastPointerY;
+        lastPointerY = e.clientY;
+        phys.dragTargetAngle = clamp(phys.dragTargetAngle + dy * 0.0054 * dragLeverSign, -MAX_TILT, MAX_TILT);
+        return;
+      }
+
+      if (!isPointerDown) {
+        raycaster.setFromCamera(pointerNDC, camera);
+        const hitBottle = raycaster.intersectObject(bottleDragCollider, false);
+        const hitSky = raycaster.intersectObjects([bottleSkyCollider, windowSkyCollider], false);
+        container.classList.toggle('hover-bottle', hitBottle.length > 0);
+        container.classList.toggle('hover-sky', hitBottle.length === 0 && hitSky.length > 0);
+      }
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!isPointerDown) return;
+      const distMoved = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+
+      if (distMoved < 7 && downHitSky) {
+        // Trigger dynamic weather moment on sky click (Shift+Click unleashes rogue lightning anytime)
+        if (e.shiftKey || activeWeatherKey === 'tempest') {
+          triggerLightning(downHitPointLocal ? downHitPointLocal.x : null);
+          showToast(e.shiftKey && activeWeatherKey !== 'tempest' ? 'Rogue lightning bolt!' : 'Lightning strikes the bottle!');
+        } else if (activeWeatherKey === 'night') {
+          triggerShootingStar();
+          showToast('Shooting star & bioluminescent tide');
+        } else {
+          triggerWindGust();
+          showToast('Playful gust through the sails');
+        }
+      }
+
+      isPointerDown = false;
+      phys.draggingBottle = false;
+      controls.enabled = true;
+      container.classList.remove('dragging-bottle', 'dragging-orbit');
+    });
+
+    // UI Elements Wiring
+    const weatherBtns = document.querySelectorAll('.weather-btn');
+    const modeLabel = document.getElementById('mode-label');
+    const weatherCaption = document.getElementById('weather-caption');
+    const beaufortSlider = document.getElementById('beaufort-slider');
+    const beaufortLabel = document.getElementById('beaufort-label');
+    const soundBtn = document.getElementById('sound-btn');
+    const soundLabel = document.getElementById('sound-label');
+    const soundIconOff = document.getElementById('sound-icon-off');
+    const soundIconOn = document.getElementById('sound-icon-on');
+    const resetViewBtn = document.getElementById('reset-view-btn');
+    const togglePanelBtn = document.getElementById('toggle-panel-btn');
+    const controlPanel = document.getElementById('control-panel');
+    const chevronIcon = document.getElementById('chevron-icon');
+    const uiOverlay = document.getElementById('ui-overlay');
+    const fpsReadout = document.getElementById('fps-readout');
+    const fpsDot = document.getElementById('fps-dot');
+    const voxelReadout = document.getElementById('voxel-readout');
+
+    voxelReadout.textContent = `${totalVoxelCount.toLocaleString()} voxels`;
+
+    function setWeather(key) {
+      if (!WEATHER_PRESETS[key]) return;
+      activeWeatherKey = key;
+      const preset = WEATHER_PRESETS[key];
+
+      weatherBtns.forEach(b => b.classList.toggle('active', b.dataset.weather === key));
+      modeLabel.textContent = preset.name;
+      weatherCaption.textContent = preset.caption;
+
+      // Auto-adjust Beaufort slider to fitting preset default
+      targetBeaufort = preset.defaultBeaufort;
+      beaufortSlider.value = String(targetBeaufort);
+      beaufortLabel.textContent = BEAUFORT_NAMES[targetBeaufort];
+
+      if (key === 'tempest') {
+        lightningState.nextAutoStrike = 1.4 + rng() * 1.8;
+      }
+    }
+
+    weatherBtns.forEach(btn => {
+      btn.addEventListener('click', () => setWeather(btn.dataset.weather));
+    });
+
+    beaufortSlider.addEventListener('input', (e) => {
+      targetBeaufort = parseInt(e.target.value, 10);
+      beaufortLabel.textContent = BEAUFORT_NAMES[targetBeaufort];
+    });
+
+    soundBtn.addEventListener('click', () => {
+      const isOn = audioEngine.toggle();
+      soundBtn.classList.toggle('sound-on', isOn);
+      soundLabel.textContent = isOn ? 'Sound On' : 'Sound Off';
+      soundIconOn.style.display = isOn ? 'block' : 'none';
+      soundIconOff.style.display = isOn ? 'none' : 'block';
+    });
+
+    resetViewBtn.addEventListener('click', () => {
+      camera.position.copy(DEFAULT_CAM_POS);
+      controls.target.copy(DEFAULT_CAM_TARGET);
+      controls.update();
+      phys.bottleVel = 0;
+      phys.dragTargetAngle = 0;
+    });
+
+    let panelOpen = true;
+    togglePanelBtn.addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      controlPanel.classList.toggle('collapsed', !panelOpen);
+      togglePanelBtn.classList.toggle('active', panelOpen);
+      chevronIcon.style.transform = panelOpen ? 'rotate(0deg)' : 'rotate(180deg)';
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'h' || e.key === 'H') {
+        const hidden = uiOverlay.classList.toggle('ui-hidden');
+        if (hidden) showToast('UI hidden — press H to restore');
+      } else if (e.key === '1') {
+        setWeather('sunny');
+      } else if (e.key === '2') {
+        setWeather('night');
+      } else if (e.key === '3') {
+        setWeather('tempest');
+      } else if (e.key === 'l' || e.key === 'L') {
+        triggerLightning();
+        showToast('Rogue lightning bolt!');
+      }
+    });
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // =========================================================================
+    // 14. MAIN 60 FPS ANIMATION & SIMULATION LOOP
+    // =========================================================================
+    const tmpColor = new THREE.Color();
+    const tmpBiolumCol = new THREE.Color(0x28f2ff);
+    const tmpStormFlashCol = new THREE.Color(0xcce6ff);
+
+    let lastTime = performance.now();
+    let elapsedTime = 0;
+    let fpsFrames = 0;
+    let fpsAccum = 0;
+
+    function animate(now) {
+      requestAnimationFrame(animate);
+
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      elapsedTime += dt;
+
+      // FPS counter
+      fpsFrames++;
+      fpsAccum += dt;
+      if (fpsAccum >= 0.5) {
+        const fps = Math.round(fpsFrames / fpsAccum);
+        fpsReadout.textContent = `${fps} FPS`;
+        fpsDot.style.background = fps >= 50 ? '#77d89c' : (fps >= 30 ? '#e5c158' : '#e06c65');
+        fpsFrames = 0;
+        fpsAccum = 0;
+      }
+
+      // 14A. Smooth Weather & Beaufort Interpolation
+      const targetPreset = WEATHER_PRESETS[activeWeatherKey];
+      const blendRate = 1 - Math.exp(-dt * 2.8);
+
+      theme.skyTop.lerp(targetPreset.skyTop, blendRate);
+      theme.skyMid.lerp(targetPreset.skyMid, blendRate);
+      theme.skyBot.lerp(targetPreset.skyBot, blendRate);
+      theme.fogColor.lerp(targetPreset.fogColor, blendRate);
+      theme.sunColor.lerp(targetPreset.sunColor, blendRate);
+      theme.sunIntensity = lerp(theme.sunIntensity, targetPreset.sunIntensity, blendRate);
+      theme.hemiSky.lerp(targetPreset.hemiSky, blendRate);
+      theme.hemiGround.lerp(targetPreset.hemiGround, blendRate);
+      theme.hemiIntensity = lerp(theme.hemiIntensity, targetPreset.hemiIntensity, blendRate);
+      theme.fillColor.lerp(targetPreset.fillColor, blendRate);
+      theme.fillIntensity = lerp(theme.fillIntensity, targetPreset.fillIntensity, blendRate);
+      theme.waterDeep.lerp(targetPreset.waterDeep, blendRate);
+      theme.waterMid.lerp(targetPreset.waterMid, blendRate);
+      theme.waterCrest.lerp(targetPreset.waterCrest, blendRate);
+      theme.foamColor.lerp(targetPreset.foamColor, blendRate);
+      theme.cloudColor.lerp(targetPreset.cloudColor, blendRate);
+      theme.cloudDensity = lerp(theme.cloudDensity, targetPreset.cloudDensity, blendRate);
+      theme.rainAmount = lerp(theme.rainAmount, targetPreset.rainAmount, blendRate);
+      theme.candleBoost = lerp(theme.candleBoost, targetPreset.candleBoost, blendRate);
+      theme.cabinGlow = lerp(theme.cabinGlow, targetPreset.cabinGlow, blendRate);
+      theme.lanternGlow = lerp(theme.lanternGlow, targetPreset.lanternGlow, blendRate);
+      theme.biolum = lerp(theme.biolum, targetPreset.biolum, blendRate);
+      theme.sunbeamOpacity = lerp(theme.sunbeamOpacity, targetPreset.sunbeamOpacity, blendRate);
+      theme.starOpacity = lerp(theme.starOpacity, targetPreset.starOpacity, blendRate);
+      theme.moonOpacity = lerp(theme.moonOpacity, targetPreset.moonOpacity, blendRate);
+      theme.sunDiskOpacity = lerp(theme.sunDiskOpacity, targetPreset.sunDiskOpacity, blendRate);
+      theme.gullVisibility = lerp(theme.gullVisibility, targetPreset.gullVisibility, blendRate);
+      theme.glassTint.lerp(targetPreset.glassTint, blendRate);
+      theme.waveBaseEnergy = lerp(theme.waveBaseEnergy, targetPreset.waveBaseEnergy, blendRate);
+
+      currentBeaufort = lerp(currentBeaufort, targetBeaufort, 1 - Math.exp(-dt * 4.5));
+      const windNorm = clamp(currentBeaufort / 10, 0, 1);
+
+      // Decay transient interactive effects
+      gustEnergy = Math.max(0, gustEnergy - dt * 0.65);
+      biolumPulse = Math.max(0, biolumPulse - dt * 0.55);
+
+      // 14B. Lightning State Machine (Tempest Auto-Strikes + On-Demand Flash)
+      if (activeWeatherKey === 'tempest') {
+        lightningState.nextAutoStrike -= dt;
+        if (lightningState.nextAutoStrike <= 0) {
+          triggerLightning();
+          lightningState.nextAutoStrike = 3.2 + rng() * 5.2;
+        }
+      }
+
+      if (lightningState.active) {
+        lightningState.timer += dt;
+        const p = lightningState.timer / lightningState.duration;
+        // Double-flicker lightning profile
+        const flicker = p < 0.25 ? 1.0 : (p < 0.45 ? 0.28 : (p < 0.72 ? 0.92 : Math.max(0, 1 - (p - 0.72) / 0.28)));
+        lightningState.flashIntensity = flicker;
+        lightningLight.intensity = flicker * 14.0;
+        if (p >= 1.0) {
+          lightningState.active = false;
+          lightningState.flashIntensity = 0;
+          lightningLight.intensity = 0;
+          hideBolt();
+        }
+      } else {
+        lightningState.flashIntensity = 0;
+        lightningLight.intensity = 0;
+      }
+
+      // Apply atmosphere lighting & exterior sky
+      const flash = lightningState.flashIntensity;
+      skyUniforms.uTopColor.value.copy(theme.skyTop);
+      skyUniforms.uMidColor.value.copy(theme.skyMid);
+      skyUniforms.uBotColor.value.copy(theme.skyBot);
+      skyUniforms.uLightning.value = flash;
+      scene.fog.color.copy(theme.fogColor);
+
+      sunLight.color.copy(theme.sunColor).lerp(tmpStormFlashCol, flash * 0.65);
+      sunLight.intensity = theme.sunIntensity + flash * 3.8;
+      hemiLight.color.copy(theme.hemiSky);
+      hemiLight.groundColor.copy(theme.hemiGround);
+      hemiLight.intensity = theme.hemiIntensity + flash * 0.85;
+      frontFillLight.color.copy(theme.fillColor);
+      frontFillLight.intensity = theme.fillIntensity + flash * 0.6;
+
+      fresnelUniforms.uRimColor.value.copy(theme.glassTint);
+      fresnelUniforms.uFlash.value = flash;
+
+      sunMat.opacity = theme.sunDiskOpacity;
+      sunVoxelGroup.visible = theme.sunDiskOpacity > 0.02;
+      moonMat.opacity = theme.moonOpacity;
+      moonVoxelGroup.visible = theme.moonOpacity > 0.02;
+      starMat.opacity = theme.starOpacity;
+      starMesh.visible = theme.starOpacity > 0.02;
+      sunbeamMat.opacity = theme.sunbeamOpacity;
+      sunbeamGroup.visible = theme.sunbeamOpacity > 0.005;
+
+      // Twinkle night stars
+      if (starMesh.visible) {
+        for (let i = 0; i < STAR_COUNT; i++) {
+          const st = starData[i];
+          const tw = 0.55 + 0.45 * Math.sin(elapsedTime * st.speed + st.phase);
+          dummyObj.position.set(st.x, st.y, st.z);
+          dummyObj.rotation.set(0, 0, 0);
+          dummyObj.scale.setScalar(st.sc * tw);
+          dummyObj.updateMatrix();
+          starMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        starMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // Drift exterior window clouds
+      for (let i = 0; i < extCloudData.length; i++) {
+        const c = extCloudData[i];
+        const wrapX = ((c.cx + elapsedTime * c.sp * (0.6 + windNorm * 1.4) + 14) % 28) - 14;
+        dummyObj.position.set(wrapX + c.ox, c.cy + c.oy, c.cz + c.oz);
+        dummyObj.rotation.set(0, 0, 0);
+        const sc = c.s * lerp(0.5, 1.15, theme.cloudDensity);
+        dummyObj.scale.setScalar(sc);
+        dummyObj.updateMatrix();
+        extCloudMesh.setMatrixAt(i, dummyObj.matrix);
+        tmpColor.copy(theme.cloudColor).multiplyScalar(c.shade).lerp(tmpStormFlashCol, flash * 0.42);
+        extCloudMesh.setColorAt(i, tmpColor);
+      }
+      extCloudMesh.instanceMatrix.needsUpdate = true;
+      extCloudMesh.instanceColor.needsUpdate = true;
+
+      // Flicker desk candles
+      for (const c of candleFlames) {
+        const flick = 0.85 + 0.15 * Math.sin(elapsedTime * 13.7 + c.phase) * Math.cos(elapsedTime * 7.3 + c.phase * 1.4);
+        c.light.intensity = c.baseIntensity * theme.candleBoost * flick;
+        c.group.scale.set(0.95 + flick * 0.1, 0.88 + flick * 0.25, 0.95 + flick * 0.1);
+        c.tip.position.x = Math.sin(elapsedTime * 9.5 + c.phase) * 0.014;
+      }
+
+      // Ship cabin & lantern glow
+      shipCabinMat.emissiveIntensity = theme.cabinGlow;
+      lanternRedMat.emissiveIntensity = theme.lanternGlow * 1.15;
+      lanternGreenMat.emissiveIntensity = theme.lanternGlow * 1.15;
+      lanternAmberMat.emissiveIntensity = theme.lanternGlow;
+      waterMat.emissive.setHex(0x0b6c7a);
+      waterMat.emissiveIntensity = theme.biolum * (0.07 + biolumPulse * 0.42);
+      sternLight.intensity = theme.cabinGlow * 0.55;
+      deckLanternLight.intensity = theme.lanternGlow * 0.32;
+
+      // 14C. Bottle Gimbal Seesaw & Coupled Fluid Slosh Physics
+      const prevBottleAngle = phys.bottleAngle;
+      if (phys.draggingBottle) {
+        // Spring tightly toward dragged target angle
+        const diff = phys.dragTargetAngle - phys.bottleAngle;
+        phys.bottleVel = lerp(phys.bottleVel, diff / Math.max(dt, 0.016), 0.35);
+        phys.bottleAngle = lerp(phys.bottleAngle, phys.dragTargetAngle, 1 - Math.exp(-dt * 18));
+      } else {
+        // Free heavy brass gimbal seesaw oscillation back to level
+        const kSpring = 10.5;
+        const kDamp = 2.05;
+        // Subtle autonomous sea-swell rock in high winds
+        const ambientTorque = Math.sin(elapsedTime * 1.55) * windNorm * 0.055;
+        const accel = -kSpring * phys.bottleAngle - kDamp * phys.bottleVel + ambientTorque;
+        phys.bottleVel += accel * dt;
+        phys.bottleAngle += phys.bottleVel * dt;
+        phys.bottleAngle = clamp(phys.bottleAngle, -MAX_TILT, MAX_TILT);
+      }
+      bottlePivotGroup.rotation.z = phys.bottleAngle;
+
+      // Coupled sloshing oscillator (fluid wants to stay horizontal relative to gravity -> slope = bottleAngle, with inertia & overshoot!)
+      const bottleAngularAcc = (phys.bottleAngle - prevBottleAngle) / Math.max(dt, 0.008) - phys.bottleVel;
+      const sloshTarget = phys.bottleAngle * 1.15;
+      const sloshAcc = 18.5 * (sloshTarget - phys.sloshSlope) - 2.35 * phys.sloshVel - bottleAngularAcc * 0.12;
+      phys.sloshVel += sloshAcc * dt;
+      phys.sloshSlope = clamp(phys.sloshSlope + phys.sloshVel * dt, -0.52, 0.52);
+      phys.sloshWave2 = lerp(phys.sloshWave2, phys.sloshVel * 0.35, 1 - Math.exp(-dt * 6));
+
+      const tiltSpeed = Math.abs(phys.bottleVel);
+      const sloshSpeed = Math.abs(phys.sloshVel);
+
+      // Emit reactive splash voxels against the lower glass end when sloshing rapidly!
+      if (sloshSpeed > 0.28 || tiltSpeed > 0.25) {
+        const count = Math.min(5, Math.ceil((sloshSpeed + tiltSpeed) * 2.2));
+        for (let k = 0; k < count; k++) {
+          const dir = phys.sloshSlope >= 0 ? -1 : 1; // Pooling side
+          const sx = dir < 0 ? lerp(-3.1, -1.6, rng()) : lerp(1.4, 2.5, rng());
+          const sz = (rng() - 0.5) * 1.9;
+          const sy = sampleOceanHeight(sx, sz, elapsedTime);
+          spawnSplash(
+            sx, sy + 0.08, sz,
+            -dir * (0.45 + rng() * 1.15) + (rng() - 0.5) * 0.4,
+            0.85 + rng() * (1.25 + sloshSpeed * 0.8),
+            (rng() - 0.5) * 0.9,
+            rng() < 0.72
+          );
+        }
+      }
+
+      // Heavy stormy whitecap splashes around ship bow in high Beaufort winds
+      if (windNorm > 0.48 && rng() < windNorm * 0.45) {
+        const bx = phys.shipX + 1.05 + (rng() - 0.5) * 0.55;
+        const bz = (rng() - 0.5) * 0.65;
+        const by = sampleOceanHeight(bx, bz, elapsedTime);
+        spawnSplash(bx, by + 0.06, bz, -0.45 - rng() * 0.7, 0.75 + rng() * 1.15 * windNorm, (rng() - 0.5) * 0.95, true);
+      }
+
+      // 14D. Update Voxel Ocean InstancedMesh
+      let wIdx = 0;
+      const foamThreshold = 0.095 - windNorm * 0.055;
+      const pulseWaveX = ((elapsedTime * 2.6) % 7.5) - 3.5;
+
+      for (let i = 0; i < waterColumns.length; i++) {
+        const col = waterColumns[i];
+        const rawH = sampleOceanHeight(col.x, col.z, elapsedTime);
+        const h = clamp(rawH, col.yBottom, col.yTop - 0.05);
+
+        // Quantize subtly for crisp tactile voxel stepping while keeping motion fluid
+        const qh = Math.round(h / (WATER_S * 0.35)) * (WATER_S * 0.35);
+        const crestDelta = rawH - (WATER_BASE_Y - col.x * Math.tan(phys.sloshSlope) * 0.92);
+
+        // Compute surface color: depth -> mid -> crest -> white foam -> night moonlight & bioluminescence
+        const crestFrac = smoothstep(-0.14, 0.18, crestDelta);
+        tmpColor.copy(theme.waterMid).lerp(theme.waterCrest, crestFrac);
+
+        const isFoam = crestDelta > foamThreshold || (col.isPerimeter && sloshSpeed > 0.25 && col.rand > 0.52);
+        if (isFoam) {
+          tmpColor.lerp(theme.foamColor, clamp(0.65 + windNorm * 0.3, 0, 0.95));
+        }
+
+        // Night moonlight shimmer & glowing bioluminescent foam specks
+        if (theme.biolum > 0.05) {
+          const moonShimmer = Math.pow(Math.max(0, Math.sin(col.x * 2.6 + elapsedTime * 1.8) * Math.cos(col.z * 3.1 - elapsedTime * 1.4)), 4);
+          tmpColor.lerp(theme.foamColor, moonShimmer * 0.28 * theme.biolum);
+
+          const bioWave = biolumPulse * Math.exp(-Math.pow((col.x - pulseWaveX) * 1.15, 2));
+          const bioSpark = (isFoam && col.rand > 0.42) || bioWave > 0.18;
+          if (bioSpark) {
+            tmpColor.lerp(tmpBiolumCol, clamp((0.45 + bioWave * 0.85) * theme.biolum, 0, 1));
+          }
+        }
+
+        // Lightning reflection on ocean surface
+        if (flash > 0.01) {
+          tmpColor.lerp(tmpStormFlashCol, flash * (0.28 + crestFrac * 0.32));
+        }
+
+        // Place top surface voxel
+        if (wIdx < MAX_WATER_VOXELS) {
+          dummyObj.position.set(col.x, qh, col.z);
+          dummyObj.rotation.set(0, 0, 0);
+          dummyObj.scale.set(1, 1, 1);
+          dummyObj.updateMatrix();
+          waterMesh.setMatrixAt(wIdx, dummyObj.matrix);
+          waterMesh.setColorAt(wIdx, tmpColor);
+          wIdx++;
+        }
+
+        // Place sub-surface voxel directly below surface (eliminates any horizontal gaps on steep waves)
+        if (qh - WATER_S >= col.yBottom && wIdx < MAX_WATER_VOXELS) {
+          dummyObj.position.set(col.x, qh - WATER_S, col.z);
+          dummyObj.scale.set(1, 1, 1);
+          dummyObj.updateMatrix();
+          waterMesh.setMatrixAt(wIdx, dummyObj.matrix);
+          tmpColor.copy(theme.waterDeep).lerp(theme.waterMid, 0.55);
+          waterMesh.setColorAt(wIdx, tmpColor);
+          wIdx++;
+        }
+
+        // Fill glass-facing curved perimeter down to bottle bottom with pure stacked cubic voxels
+        if (col.isPerimeter) {
+          let sy = qh - WATER_S * 2;
+          while (sy >= col.yBottom && wIdx < MAX_WATER_VOXELS) {
+            const depthT = smoothstep(col.yBottom, qh, sy);
+            dummyObj.position.set(col.x, sy, col.z);
+            dummyObj.scale.set(1, 1, 1);
+            dummyObj.updateMatrix();
+            waterMesh.setMatrixAt(wIdx, dummyObj.matrix);
+            tmpColor.copy(theme.waterDeep).lerp(theme.waterMid, depthT * 0.65);
+            waterMesh.setColorAt(wIdx, tmpColor);
+            wIdx++;
+            sy -= WATER_S;
+          }
+        }
+      }
+      // Hide unused water instances
+      dummyObj.position.set(0, -50, 0);
+      dummyObj.scale.setScalar(0.001);
+      dummyObj.updateMatrix();
+      for (let i = wIdx; i < MAX_WATER_VOXELS; i++) {
+        waterMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      waterMesh.instanceMatrix.needsUpdate = true;
+      waterMesh.instanceColor.needsUpdate = true;
+
+      // 14E. Update Dynamic Splash Voxels (strictly contained inside bottle glass!)
+      for (let i = 0; i < SPLASH_COUNT; i++) {
+        const p = splashParticles[i];
+        if (!p.active) continue;
+        p.life += dt;
+        if (p.life >= p.maxLife) {
+          p.active = false;
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+          dummyObj.updateMatrix();
+          splashMesh.setMatrixAt(i, dummyObj.matrix);
+          continue;
+        }
+        // Gravity rotated into bottle-local frame
+        p.vx -= Math.sin(phys.bottleAngle) * 6.5 * dt;
+        p.vy -= Math.cos(phys.bottleAngle) * 6.5 * dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+
+        // Bounce cleanly off inner glass walls
+        p.x = clamp(p.x, BOTTLE_BODY_START + 0.08, BOTTLE_BODY_END + 0.65);
+        const rLim = Math.max(0.2, getBottleInnerRadius(p.x) - 0.07);
+        const radYZ = Math.hypot(p.y, p.z);
+        if (radYZ > rLim) {
+          const inv = rLim / radYZ;
+          p.y *= inv;
+          p.z *= inv;
+          p.vy *= -0.25;
+          p.vz *= -0.25;
+        }
+
+        const scale = Math.sin((1 - p.life / p.maxLife) * Math.PI * 0.5) * (p.isFoam ? 1.05 : 0.85);
+        dummyObj.position.set(p.x, p.y, p.z);
+        dummyObj.rotation.set(p.life * 4, p.life * 3, 0);
+        dummyObj.scale.setScalar(Math.max(0.01, scale));
+        dummyObj.updateMatrix();
+        splashMesh.setMatrixAt(i, dummyObj.matrix);
+
+        tmpColor.copy(p.isFoam ? theme.foamColor : theme.waterCrest);
+        if (theme.biolum > 0.25 && p.isFoam) tmpColor.lerp(tmpBiolumCol, 0.55 * theme.biolum);
+        splashMesh.setColorAt(i, tmpColor);
+      }
+      splashMesh.instanceMatrix.needsUpdate = true;
+      splashMesh.instanceColor.needsUpdate = true;
+
+      // 14F. Buoyant Ship Heave, Pitch, Roll, Surge & Billowing Sails
+      const targetShipX = clamp(-0.28 - Math.sin(phys.sloshSlope) * 1.15, -1.05, 0.35);
+      phys.shipX = lerp(phys.shipX, targetShipX, 1 - Math.exp(-dt * 2.4));
+
+      const hBow = sampleOceanHeight(phys.shipX + 0.85, 0, elapsedTime);
+      const hStern = sampleOceanHeight(phys.shipX - 0.85, 0, elapsedTime);
+      const hPort = sampleOceanHeight(phys.shipX, -0.35, elapsedTime);
+      const hStbd = sampleOceanHeight(phys.shipX, 0.35, elapsedTime);
+
+      const avgH = (hBow + hStern + hPort + hStbd) * 0.25;
+      // Keep mainmast strictly inside glass ceiling with headroom
+      const safeShipY = clamp(avgH + 0.05, -0.78, 0.14);
+      phys.shipY = lerp(phys.shipY, safeShipY, 1 - Math.exp(-dt * 6.5));
+
+      const targetPitch = clamp(Math.atan2(hBow - hStern, 1.7) * 0.88, -0.28, 0.28);
+      const windHeel = (0.04 + windNorm * 0.11 + gustEnergy * 0.08) * Math.sin(elapsedTime * 1.45 + 0.5);
+      const targetRoll = clamp(Math.atan2(hPort - hStbd, 0.7) * 0.65 + windHeel, -0.32, 0.32);
+
+      phys.shipPitch = lerp(phys.shipPitch, targetPitch, 1 - Math.exp(-dt * 5.2));
+      phys.shipRoll = lerp(phys.shipRoll, targetRoll, 1 - Math.exp(-dt * 4.8));
+
+      shipGroup.position.set(phys.shipX, phys.shipY, 0);
+      shipGroup.rotation.set(phys.shipRoll, 0, phys.shipPitch);
+
+      // Animate Billowing Sails (smooth forward curve, zero clipping with masts)
+      const billowPower = 0.055 + windNorm * 0.145 + gustEnergy * 0.12;
+      for (let i = 0; i < sailVoxelData.length; i++) {
+        const s = sailVoxelData[i];
+        const ripple = Math.sin(elapsedTime * (2.6 + windNorm * 4.5) + s.phase + s.vFrac * 2.5) * (0.012 + windNorm * 0.025 + gustEnergy * 0.02);
+        const push = Math.max(0.015, s.belly * billowPower + ripple * s.belly);
+        if (s.isJib) {
+          dummyObj.position.set(s.baseX, s.baseY, s.baseZ + push * 0.85);
+        } else {
+          dummyObj.position.set(s.baseX + push, s.baseY, s.baseZ);
+        }
+        dummyObj.rotation.set(0, 0, 0);
+        dummyObj.scale.set(1, 1, 1);
+        dummyObj.updateMatrix();
+        sailMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      sailMesh.instanceMatrix.needsUpdate = true;
+
+      // Animate Masthead Red Pennants
+      for (let i = 0; i < pennantVoxelData.length; i++) {
+        const p = pennantVoxelData[i];
+        const wave = Math.sin(elapsedTime * (5.5 + windNorm * 8.0) - p.idx * 0.85 + p.phase) * (0.012 + windNorm * 0.022 + gustEnergy * 0.02) * (p.idx + 1) * 0.35;
+        const droop = (1 - windNorm) * p.idx * 0.008;
+        dummyObj.position.set(
+          p.mastX + (p.idx + 0.6) * SV * 0.85,
+          p.mastY - droop,
+          wave
+        );
+        dummyObj.rotation.set(0, 0, 0);
+        dummyObj.scale.set(1, 1 - p.idx * 0.12, 1);
+        dummyObj.updateMatrix();
+        pennantMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      pennantMesh.instanceMatrix.needsUpdate = true;
+
+      // 14G. Interior Voxel Clouds (Contained inside upper bottle)
+      for (let i = 0; i < intCloudVoxels.length; i++) {
+        const cv = intCloudVoxels[i];
+        const spec = intCloudSpecs[cv.ci];
+        const driftSpeed = spec.sp * (0.55 + windNorm * 1.45 + gustEnergy * 1.6);
+        const rawX = ((spec.x + elapsedTime * driftSpeed + 2.7) % 5.1) - 2.7;
+        const wx = rawX + cv.ox;
+        const wy = spec.y + cv.oy + Math.sin(elapsedTime * 0.9 + cv.ci) * 0.03;
+        const wz = spec.z + cv.oz;
+
+        const rLim = getBottleInnerRadius(wx) - 0.1;
+        const inside = Math.hypot(wy, wz) < rLim && wx > -2.95 && wx < 2.25;
+        const vis = inside ? (cv.stormOnly ? smoothstep(0.55, 0.98, theme.cloudDensity) : theme.cloudDensity) : 0;
+
+        if (vis > 0.05) {
+          dummyObj.position.set(wx, wy, wz);
+          dummyObj.rotation.set(0, 0, 0);
+          dummyObj.scale.setScalar(vis);
+        } else {
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+        }
+        dummyObj.updateMatrix();
+        intCloudMesh.setMatrixAt(i, dummyObj.matrix);
+
+        tmpColor.copy(theme.cloudColor).multiplyScalar(cv.shade);
+        if (flash > 0.01) tmpColor.lerp(tmpStormFlashCol, flash * 0.72);
+        intCloudMesh.setColorAt(i, tmpColor);
+      }
+      intCloudMesh.instanceMatrix.needsUpdate = true;
+      intCloudMesh.instanceColor.needsUpdate = true;
+
+      // 14H. Circling Voxel Seagulls (Sunny Mode)
+      gullMesh.visible = theme.gullVisibility > 0.04;
+      if (gullMesh.visible) {
+        for (let i = 0; i < GULL_COUNT; i++) {
+          const g = gulls[i];
+          const ang = elapsedTime * g.speed + g.phase;
+          const gx = g.cx + Math.cos(ang) * g.rx;
+          const gz = g.cz + Math.sin(ang) * g.rz;
+          const gy = g.cy + Math.sin(ang * 2.0) * 0.08;
+          const heading = Math.atan2(-Math.cos(ang) * g.rz, Math.sin(ang) * g.rx);
+          const flap = Math.sin(elapsedTime * 11.5 + g.phase) * 0.55;
+          const sc = theme.gullVisibility;
+
+          // Body
+          dummyObj.position.set(gx, gy, gz);
+          dummyObj.rotation.set(0, heading, 0);
+          dummyObj.scale.set(sc * 1.1, sc, sc * 0.65);
+          dummyObj.updateMatrix();
+          gullMesh.setMatrixAt(i * 3 + 0, dummyObj.matrix);
+
+          // Left & Right flapping wing voxels
+          for (const side of [-1, 1]) {
+            const wx = gx + Math.cos(heading) * side * 0.055;
+            const wz = gz - Math.sin(heading) * side * 0.055;
+            dummyObj.position.set(wx, gy + Math.sin(flap) * 0.025, wz);
+            dummyObj.rotation.set(side * flap, heading, 0);
+            dummyObj.scale.set(sc * 0.75, sc * 0.7, sc * 1.15);
+            dummyObj.updateMatrix();
+            gullMesh.setMatrixAt(i * 3 + (side < 0 ? 1 : 2), dummyObj.matrix);
+          }
+        }
+        gullMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // 14I. Slanted Voxel Rain (Tempest Mode)
+      rainMesh.visible = theme.rainAmount > 0.02;
+      if (rainMesh.visible) {
+        const slant = 0.16 + windNorm * 0.36;
+        for (let i = 0; i < RAIN_COUNT; i++) {
+          const r = rainDrops[i];
+          r.y -= r.speed * dt;
+          r.x += r.speed * slant * dt;
+          const rLim = getBottleInnerRadius(r.x) - 0.08;
+          if (r.y < WATER_BASE_Y - 0.1 || Math.hypot(r.y, r.z) > rLim || r.x > 2.35) {
+            r.x = lerp(-2.95, 2.0, rng());
+            r.z = (rng() - 0.5) * 2.2;
+            const lim = Math.max(0.2, getBottleInnerRadius(r.x) - 0.14);
+            const maxY = Math.sqrt(Math.max(0.02, lim * lim - r.z * r.z));
+            r.y = maxY * (0.65 + rng() * 0.32);
+          }
+          dummyObj.position.set(r.x, r.y, r.z);
+          dummyObj.rotation.set(0, 0, slant);
+          dummyObj.scale.setScalar(theme.rainAmount);
+          dummyObj.updateMatrix();
+          rainMesh.setMatrixAt(i, dummyObj.matrix);
+        }
+        rainMesh.instanceMatrix.needsUpdate = true;
+      }
+
+      // 14J. Night Shooting Star Trail
+      if (shootingStar.active) {
+        shootingStar.t += dt * 1.35;
+        if (shootingStar.t >= 1.25) {
+          shootingStar.active = false;
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+          dummyObj.updateMatrix();
+          for (let i = 0; i < SHOOTING_TRAIL; i++) shootingStarMesh.setMatrixAt(i, dummyObj.matrix);
+        } else {
+          for (let i = 0; i < SHOOTING_TRAIL; i++) {
+            const lagT = shootingStar.t - i * 0.022;
+            if (lagT > 0 && lagT < 1.0) {
+              const sx = lerp(shootingStar.startX, shootingStar.endX, lagT);
+              const sy = lerp(shootingStar.y0, shootingStar.y1, lagT) + Math.sin(lagT * Math.PI) * 0.15;
+              const fade = (1 - i / SHOOTING_TRAIL) * Math.sin(lagT * Math.PI);
+              dummyObj.position.set(sx, sy, shootingStar.z);
+              dummyObj.rotation.set(0, 0, -0.25);
+              dummyObj.scale.setScalar(Math.max(0.01, fade * 1.25));
+            } else {
+              dummyObj.position.set(0, -50, 0);
+              dummyObj.scale.setScalar(0.001);
+            }
+            dummyObj.updateMatrix();
+            shootingStarMesh.setMatrixAt(i, dummyObj.matrix);
+          }
+        }
+        shootingStarMesh.instanceMatrix.needsUpdate = true;
+      } else {
+        shootingStarMesh.visible = false;
+      }
+      if (shootingStar.active) shootingStarMesh.visible = true;
+
+      // 14K. Sunny Wind Gust Sparkle Ribbons
+      let anyGustActive = false;
+      for (let i = 0; i < GUST_COUNT; i++) {
+        const g = gustParticles[i];
+        if (!g.active) continue;
+        anyGustActive = true;
+        g.x += g.speed * dt;
+        const gy = g.y + Math.sin(elapsedTime * 7 + g.phase + g.x * 2) * 0.12;
+        const rLim = getBottleInnerRadius(g.x) - 0.12;
+        if (g.x > 2.35) {
+          g.active = false;
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+        } else if (g.x > -2.95 && Math.hypot(gy, g.z) < rLim) {
+          const env = Math.sin(clamp((g.x + 2.95) / 5.3, 0, 1) * Math.PI);
+          dummyObj.position.set(g.x, gy, g.z);
+          dummyObj.rotation.set(0, 0, Math.cos(elapsedTime * 7 + g.phase + g.x * 2) * 0.25);
+          dummyObj.scale.set(env * 1.3, env, env);
+        } else {
+          dummyObj.position.set(0, -50, 0);
+          dummyObj.scale.setScalar(0.001);
+        }
+        dummyObj.updateMatrix();
+        gustMesh.setMatrixAt(i, dummyObj.matrix);
+      }
+      if (anyGustActive) {
+        gustMesh.visible = true;
+        gustMesh.instanceMatrix.needsUpdate = true;
+      } else {
+        gustMesh.visible = false;
+      }
+
+      // 14L. Update Procedural Audio Engine
+      audioEngine.update(dt, elapsedTime, {
+        beaufort: currentBeaufort,
+        rainAmount: theme.rainAmount,
+        sloshSpeed,
+        tiltSpeed,
+        gustEnergy
+      });
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    // Hide loader once first frame is ready
+    requestAnimationFrame((t) => {
+      lastTime = t;
+      animate(t);
+      setTimeout(() => document.getElementById('loader').classList.add('done'), 180);
+    });
+  </script>
+</body>
+</html>

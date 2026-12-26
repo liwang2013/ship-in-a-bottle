@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en" data-w="tempest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Voxel Ship in a Bottle · One prompt, nine storms under glass</title>
+<meta name="description" content="A visual LLM benchmark: nine models turn one prompt into an interactive voxel ship in a bottle, with sun, moonlight and a Caribbean tempest.">
+<meta name="theme-color" content="#061318">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Voxel Ship in a Bottle · One prompt, nine storms under glass">
+<meta property="og:description" content="Nine AI models, one prompt, nine voxel tall ships sealed in glass. Tip the bottles and call down the lightning in your browser.">
+<meta property="og:url" content="https://liwang2013.github.io/ship-in-a-bottle/">
+<meta property="og:image" content="https://liwang2013.github.io/ship-in-a-bottle/screenshots/social-preview.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23061318'/%3E%3Cpath d='M15 5h2v15h-2zM8 8h7v10H6zM18 9h6l2 9h-8z' fill='%23f2e6c8'/%3E%3Cpath d='M4 20h24l-4 6H8z' fill='%23d9a54a'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bg:#061318; --panel:#0b1f26; --line:rgba(217,165,74,.24); --chart:rgba(120,200,195,.055);
+  --ink:#eaf1ec; --mute:#9db4b4; --brass:#e0b061; --sea:#4fcabb; --on-brass:#1c1204;
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua","Songti SC",Georgia,serif;
+  --sans:system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+}
+html[data-w="night"]{--bg:#060b1f;--panel:#0d1534;--line:rgba(148,170,235,.24);--chart:rgba(130,160,255,.06);--ink:#e9eefc;--mute:#a0aed3;--brass:#f0bd6c;--sea:#6ae6e2}
+html[data-w="sunny"]{--bg:#efe4c9;--panel:#f9f2df;--line:rgba(92,62,20,.26);--chart:rgba(92,62,20,.08);--ink:#1f2f36;--mute:#56625f;--brass:#87540f;--sea:#0a6f74;--on-brass:#fff8e6}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:78px;background:var(--bg)}
+body{background:var(--bg);color:var(--ink);font:16px/1.65 var(--sans);overflow-x:clip;transition:background .9s,color .9s}
+a{color:var(--brass);text-decoration:none}
+img{display:block;max-width:100%}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.12}
+button,select,input{font:inherit;color:inherit}
+.wrap{width:min(1360px,100% - 48px);margin-inline:auto}
+:focus-visible{outline:2px solid var(--sea);outline-offset:3px}
+
+nav{position:fixed;inset:0 0 auto;z-index:20;color:#eaf1ec;transition:background .4s,color .4s,border-color .4s;border-bottom:1px solid transparent}
+nav.solid{background:color-mix(in srgb,var(--bg) 88%,transparent);color:var(--ink);backdrop-filter:blur(12px);border-color:var(--line)}
+nav .wrap{display:flex;align-items:center;gap:24px;height:62px}
+nav .brand{color:inherit;font:19px var(--serif);margin-right:auto;white-space:nowrap}
+nav a.link{color:inherit;opacity:.85;font-size:14.5px}
+nav a.link:hover{opacity:1;text-decoration:underline;text-underline-offset:5px}
+.pill{border:1px solid currentColor;border-radius:6px;background:none;padding:4px 12px;font-size:13.5px;cursor:pointer;opacity:.85}
+.pill:hover{opacity:1}
+
+/* weather switch, shared by the hero, gallery and comparison */
+.wx{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel)}
+.wx button{display:flex;align-items:center;gap:8px;border:0;background:none;padding:9px 16px;font-size:14.5px;cursor:pointer;color:var(--mute);white-space:nowrap}
+.wx button+button{border-left:1px solid var(--line)}
+.wx button:hover{color:var(--ink)}
+.wx button[aria-pressed="true"]{background:var(--brass);color:var(--on-brass);font-weight:600}
+.wx svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+/* hero: the storm fills the window, then scrolling seals it in a bottle */
+#hero{position:relative;height:230vh}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:#0a171c url(screenshots/hero-tempest.webp) center/cover;cursor:crosshair}
+#stage canvas,#room{position:absolute;inset:0;width:100%;height:100%;display:block}
+#room{visibility:hidden;pointer-events:none}
+#shade{position:absolute;inset:0;pointer-events:none;--s:3,12,16;background:radial-gradient(90% 85% at 0 100%,rgba(var(--s),.86),rgba(var(--s),.5) 48%,transparent 76%),linear-gradient(180deg,rgba(var(--s),.5),transparent 17%)}
+html[data-w="night"] #shade{--s:3,7,26}
+html[data-w="sunny"] #shade{--s:2,44,66}
+#copy{position:absolute;inset:auto 0 0;color:#eef4ee;pointer-events:none;padding-bottom:clamp(34px,8vh,84px)}
+#copy a,#copy button{pointer-events:auto}
+h1{font-size:clamp(48px,7.6vw,118px);line-height:.98;letter-spacing:-.018em;max-width:9.5em;color:#f7eed6;text-shadow:0 2px 30px rgba(0,0,0,.5),0 0 calc(var(--flash,0)*70px) #cfeaff}
+h1 span{display:block}
+.lede{max-width:29em;font-size:clamp(17px,1.5vw,20px);margin:20px 0 28px;text-shadow:0 1px 14px rgba(0,0,0,.8)}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:8px;border-radius:8px;padding:10px 20px;font-weight:600;border:1px solid var(--line);color:var(--ink);background:var(--panel);cursor:pointer}
+.btn:hover{border-color:var(--brass)}
+.btn.primary{background:var(--brass);color:var(--on-brass);border-color:transparent}
+.btn.primary:hover{filter:brightness(1.1)}
+#copy .wx,#copy .ghost{background:rgba(4,16,21,.62);border-color:rgba(240,220,170,.32);color:#eef4ee}
+#copy .wx button{color:#cfdcd8}#copy .wx button+button{border-color:rgba(240,220,170,.32)}
+#copy .wx button[aria-pressed="true"],#copy .primary{background:#e6b765;color:#1c1204}
+#hint{margin-top:18px;font-size:14px;color:#c9d8d5;text-shadow:0 1px 8px #000}
+#sealed{position:absolute;inset:auto 0 0;text-align:center;padding:0 24px clamp(18px,3.4vh,36px);opacity:0;pointer-events:none}
+#sealed p{font:clamp(24px,3vw,42px)/1.2 var(--serif);color:var(--brass);text-wrap:balance}
+.flat #hero{height:auto}.flat #stage{position:relative}.flat #sealed{display:none}
+
+main{position:relative;background:
+  repeating-linear-gradient(0deg,var(--chart) 0 1px,transparent 1px 120px),
+  repeating-linear-gradient(90deg,var(--chart) 0 1px,transparent 1px 120px)}
+section{padding:104px 0 0}
+#fleet{padding-top:76px}
+h2{font-size:clamp(34px,4.4vw,58px);letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--mute);max-width:42em;margin-top:12px}
+.head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px;margin-bottom:34px}
+
+/* gallery */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:38px 26px}
+.shot{position:relative;display:block;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#04090c;box-shadow:0 0 0 1px var(--line)}
+.shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .8s,scale .7s cubic-bezier(.2,.7,.2,1)}
+.shot img.off{opacity:0}
+.shot::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 2px var(--brass);opacity:0;transition:opacity .2s}
+.shot:hover img{scale:1.045}.shot:hover::after{opacity:1}
+.info{display:flex;align-items:baseline;gap:4px 16px;padding-top:13px}
+.info h3{font-size:23px;margin-right:auto}
+.info h3 a{color:var(--ink)}.info h3 a:hover{color:var(--brass)}
+.info>a{font-size:14.5px;white-space:nowrap}
+.info>a:hover{text-decoration:underline;text-underline-offset:4px}
+.meta{color:var(--mute);font-size:14px}
+
+/* compare */
+.picks{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.picks select{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 12px;max-width:100%}
+.compare{--p:50%;position:relative;aspect-ratio:16/10;border-radius:12px;overflow:hidden;background:#04090c;box-shadow:0 0 0 1px var(--line);touch-action:pan-y}
+.compare img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;user-select:none}
+.compare .right{clip-path:inset(0 0 0 var(--p))}
+.compare .bar{position:absolute;top:0;bottom:0;left:var(--p);width:2px;margin-left:-1px;background:#e6b765;pointer-events:none}
+.compare .bar svg{position:absolute;top:50%;left:50%;translate:-50% -50%;width:54px;height:54px}
+.compare input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize}
+.compare:focus-within .bar svg{outline:2px solid #4fcabb;outline-offset:3px;border-radius:50%}
+.compare .tag{position:absolute;bottom:14px;padding:4px 12px;border-radius:6px;background:rgba(4,14,18,.84);color:#eef4ee;font-size:14px;pointer-events:none}
+.compare .l{left:14px}.compare .r{right:14px}
+
+/* prompt and log */
+.reqs{display:grid;grid-template-columns:repeat(3,1fr);gap:30px 40px;list-style:none;border-top:1px solid var(--line);padding-top:30px}
+.reqs b{display:block;font:500 21px/1.3 var(--serif);margin-bottom:6px}
+.reqs span{color:var(--mute);font-size:15px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:760px;font-size:15px}
+th,td{padding:13px 16px 13px 0;text-align:left;border-bottom:1px solid var(--line)}
+th{font-size:13.5px;color:var(--mute);font-weight:500}
+td:first-child{font:18px var(--serif)}
+.n{text-align:right;font-variant-numeric:tabular-nums;padding-right:34px}
+.note{color:var(--mute);font-size:14px;margin-top:16px;max-width:62em}
+footer{margin-top:110px;border-top:1px solid var(--line);padding:34px 0 48px;color:var(--mute);font-size:14px}
+
+@media (max-width:1040px){.grid,.reqs{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:720px){
+  .wrap{width:calc(100% - 36px)}
+  nav a.link{display:none}
+  .grid,.reqs{grid-template-columns:1fr}
+  #shade{background:linear-gradient(0deg,rgba(var(--s),.94),rgba(var(--s),.66) 44%,transparent 68%),linear-gradient(180deg,rgba(var(--s),.5),transparent 14%)}
+  .wx button{padding:9px 13px}
+  section{padding-top:80px}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="wrap">
+    <a class="brand" href="#hero">Voxel Ship in a Bottle</a>
+    <a class="link" href="#fleet" data-i="navFleet">The fleet</a>
+    <a class="link" href="#compare" data-i="navCompare">Compare</a>
+    <a class="link" href="#prompt" data-i="navPrompt">Prompt</a>
+    <a class="link" href="https://github.com/liwang2013/ship-in-a-bottle">GitHub</a>
+    <button class="pill" id="lang" type="button">中文</button>
+  </div>
+</nav>
+
+<header id="hero">
+  <div id="stage">
+    <canvas id="sea" aria-hidden="true"></canvas>
+    <div id="shade"></div>
+    <svg id="room" aria-hidden="true"></svg>
+    <div id="copy">
+      <div class="wrap">
+        <h1><span>Voxel Ship</span><span>in a Bottle</span></h1>
+        <p class="lede" data-i="lede">One prompt went out to nine AI models: build a voxel tall ship, seal it in glass, then give it sun, moonlight and a tempest. All nine came back seaworthy enough to open in your browser.</p>
+        <div class="row">
+          <a class="btn primary" href="#fleet" data-i="cta">Board the ships</a>
+          <div class="wx"></div>
+          <button class="btn ghost" id="sound" type="button" aria-pressed="false" data-i="soundOff">Sound off</button>
+        </div>
+        <p id="hint" data-i="hint_tempest">Click the sky to call down lightning.</p>
+      </div>
+    </div>
+    <div id="sealed"><p data-i="sealed">Now see how nine models bottled it.</p></div>
+  </div>
+</header>
+
+<main>
+  <section id="fleet" class="wrap">
+    <div class="head">
+      <div>
+        <h2 data-i="fTitle">Nine ships, nine bottles</h2>
+        <p class="sub" data-i="fSub">Pick a weather to change every bottle at once. Click a picture to open the live ship, then tip the bottle by its ends and click the sky inside.</p>
+      </div>
+      <div class="wx"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <section id="compare" class="wrap">
+    <div class="head">
+      <div>
+        <h2 data-i="cTitle">Two ships, side by side</h2>
+        <p class="sub" data-i="cSub">Choose two models and drag the compass. Arrow keys work too.</p>
+      </div>
+      <div class="picks">
+        <select id="selL" aria-label="Left model"></select>
+        <select id="selR" aria-label="Right model"></select>
+        <div class="wx"></div>
+      </div>
+    </div>
+    <div class="compare" id="cmp">
+      <img class="left" alt=""><img class="right" alt="">
+      <div class="bar"><svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="25" fill="#0b1f26" stroke="#e6b765" stroke-width="2"/><path d="M27 7l4 16h-8zM27 47l-4-16h8z" fill="#8a6a34"/><path d="M7 27l16-5v10zM47 27l-16 5V22z" fill="#f3dca6"/></svg></div>
+      <span class="tag l"></span><span class="tag r"></span>
+      <input type="range" min="0" max="100" value="50" aria-label="Divider position">
+    </div>
+  </section>
+
+  <section id="prompt" class="wrap">
+    <div class="head">
+      <div>
+        <h2 data-i="pTitle">The sailing orders</h2>
+        <p class="sub" data-i="pSub">Every model received the same brief and answered with a single HTML file.</p>
+      </div>
+      <a class="btn" href="https://github.com/liwang2013/ship-in-a-bottle/blob/main/prompt.md" data-i="pFull">Read the full prompt</a>
+    </div>
+    <ul class="reqs">
+      <li><b data-i="r1t">Everything in voxels</b><span data-i="r1p">Ship, waves, clouds, rain, cork, brass stand and desk props are all built from cubes.</span></li>
+      <li><b data-i="r2t">Glass that looks like glass</b><span data-i="r2p">Transmission, thickness, Fresnel reflections and sharp highlights, with the ship still clear inside.</span></li>
+      <li><b data-i="r3t">Three weathers</b><span data-i="r3p">Sunny, Night and Tempest blend sky, water, desk light and sound from one to the next.</span></li>
+      <li><b data-i="r4t">A sea with momentum</b><span data-i="r4p">Tip the bottle on its gimbal and the water sloshes to the low end, taking the ship with it.</span></li>
+      <li><b data-i="r5t">A sky you can click</b><span data-i="r5p">Lightning in the storm, a shooting star at night, a gust of wind in the sun.</span></li>
+      <li><b data-i="r6t">Sound from code</b><span data-i="r6p">Surf, wind, rain, thunder and creaking timber, all synthesised with Web Audio.</span></li>
+    </ul>
+  </section>
+
+  <section id="log" class="wrap">
+    <div class="head"><h2 data-i="lTitle">The ship's log</h2></div>
+    <div class="scroll">
+      <table>
+        <thead><tr><th data-i="thModel">Model</th><th data-i="thVendor">Made by</th><th class="n" data-i="thSize">HTML size (KB)</th><th class="n" data-i="thLines">Lines</th><th class="n" data-i="thVoxels">Voxels, self-reported</th><th>Three.js</th><th data-i="thOffline">Works offline</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <p class="note" data-i="lNote">Voxel counts are what each page displays about itself. Every model counts differently, so do not read them as a ranking. Size and lines include any bundled library code. 1 KB = 1,000 bytes.</p>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap"><p data-i="foot">An independent model comparison, not affiliated with any model provider. Screenshots show each page's opening camera with its interface hidden. A desktop browser in landscape works best.</p></div>
+</footer>
+
+<script>
+const MODELS = [
+  { id:'claude-opus-5.6',   name:'Claude Opus 5.6',   vendor:'Anthropic', size:'906.8', lines:'8,459', three:'r188', voxels:'2,860,973', offline:true },
+  { id:'claude-sonnet-5.6', name:'Claude Sonnet 5.6', vendor:'Anthropic', size:'29.0',  lines:'378',   three:'r149', voxels:'62,024',    offline:false },
+  { id:'gpt-6.3-astra',     name:'GPT 6.3 Astra',     vendor:'OpenAI',    size:'546.8', lines:'3,926', three:'r180', voxels:'10,916',    offline:true },
+  { id:'gemini-helium',     name:'Gemini Helium',     vendor:'Google',    size:'662.4', lines:'4,880', three:'r188', voxels:'38,793',    offline:true },
+  { id:'gemini-4-neon',     name:'Gemini 4 Neon',     vendor:'Google',    size:'135.4', lines:'3,525', three:'r165', voxels:'16,733',    offline:false },
+  { id:'deepseek-v4.1-flash-1214', name:'DeepSeek V4.1 Flash 1214', vendor:'DeepSeek', size:'229.3', lines:'4,593', three:'r160', voxels:'17,642', offline:false },
+  { id:'muse-spark-1.3',    name:'Muse Spark 1.3',    vendor:'Meta',      size:'541.5', lines:'3,982', three:'r170', voxels:'9,110',     offline:true },
+  { id:'muse-ember-1.1',    name:'Muse Ember 1.1',    vendor:'Meta',      size:'80.3',  lines:'1,670', three:'r160', voxels:'5,955',     offline:false },
+  { id:'grok-bot',          name:'Grok Bot',          vendor:'xAI',       size:'614.2', lines:'4,651', three:'r188', voxels:'21,921',    offline:true },
+];
+const WEATHERS = ['sunny', 'night', 'tempest'];
+const ICON = {
+  sunny:'<circle cx="12" cy="12" r="4"/><path d="M12 3v2m0 14v2M3 12h2m14 0h2M5.6 5.6 7 7m10 10 1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4"/>',
+  night:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  tempest:'<path d="M7 15a4.5 4.5 0 0 1 .4-9 6 6 0 0 1 11.3 2A3.6 3.6 0 0 1 18 15M13 10l-3 5h4l-3 5"/>',
+};
+
+const ZH = {
+  navFleet:'船队', navCompare:'对比', navPrompt:'题目',
+  lede:'同一段提示词发给九个 AI 模型：造一艘体素三桅帆船，封进玻璃瓶，再给它晴天、月夜和暴风雨。九艘船都造好了，点开就能在浏览器里玩。',
+  cta:'登船', soundOff:'声音：关', soundOn:'声音：开',
+  hint_tempest:'点击天空，召唤闪电。', hint_night:'点击天空，放一颗流星。', hint_sunny:'点击天空，送来一阵风。',
+  sealed:'来看看九个模型如何把风暴装进瓶中。',
+  sunny:'晴天', night:'月夜', tempest:'暴风雨',
+  fTitle:'九艘船，九只瓶', fSub:'选择天气，所有瓶子会一起变化。点击图片打开在线作品，然后拖动瓶子两端让它倾斜，再点点瓶中的天空。',
+  live:'在线打开', source:'源码',
+  cTitle:'两船并排', cSub:'任选两个模型，拖动罗盘。也可以用方向键。',
+  pTitle:'航行指令', pSub:'所有模型拿到同一份需求，各交回一个 HTML 文件。', pFull:'查看完整提示词',
+  r1t:'一切皆体素', r1p:'船、海浪、云、雨、软木塞、黄铜支架和桌面摆件，全部由方块搭成。',
+  r2t:'像玻璃的玻璃', r2p:'透光、厚度、菲涅尔反射和锐利高光，同时瓶中的船依然清晰。',
+  r3t:'三种天气', r3p:'晴天、月夜、暴风雨之间，天空、海水、桌面光线和声音平滑过渡。',
+  r4t:'有惯性的海', r4p:'瓶子在支架上倾斜时，海水涌向低处，船也随之起伏。',
+  r5t:'可以点击的天空', r5p:'暴风雨中劈下闪电，月夜里划过流星，晴天吹来一阵风。',
+  r6t:'代码合成的声音', r6p:'海浪、风、雨、雷声和木船吱呀声，全部由 Web Audio 合成。',
+  lTitle:'航海日志', thModel:'模型', thVendor:'厂商', thSize:'HTML 大小（KB）', thLines:'行数', thVoxels:'体素数（页面自报）', thOffline:'可离线运行',
+  lNote:'体素数是各页面自己显示的数字，统计口径各不相同，不能当作排名。大小和行数包含内嵌的库代码。1 KB = 1,000 字节。',
+  yes:'是', no:'否，需要 CDN',
+  foot:'独立的模型对比项目，与各模型厂商无关联。截图为各页面的初始镜头，已隐藏界面。建议使用横屏桌面浏览器。',
+};
+const EN = {
+  soundOff:'Sound off', soundOn:'Sound on', live:'Open live', source:'Source', yes:'Yes', no:'No, needs a CDN',
+  hint_tempest:'Click the sky to call down lightning.', hint_night:'Click the sky to loose a shooting star.', hint_sunny:'Click the sky to send a gust of wind.',
+  sunny:'Sunny', night:'Night', tempest:'Tempest',
+};
+
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const shot = (id, w) => `screenshots/${id}-${w}.webp`;
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const store = { get(k) { try { return localStorage.getItem(k); } catch {} }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+let weather = 'tempest', sea = null;
+
+/* cards, table, switches */
+$('#grid').innerHTML = MODELS.map(m => `
+  <article>
+    <a class="shot" href="${m.id}.html" aria-label="${m.name}">
+      <img src="${shot(m.id, weather)}" alt="${m.name}, ship in a bottle" loading="lazy">
+      <img class="off" alt="">
+    </a>
+    <div class="info"><h3><a href="${m.id}.html">${m.name}</a></h3>
+      <a href="${m.id}.html" data-i="live">Open live</a>
+      <a href="https://github.com/liwang2013/ship-in-a-bottle/blob/main/${m.id}.html" data-i="source">Source</a></div>
+    <p class="meta">${m.vendor}, ${m.size} KB</p>
+  </article>`).join('');
+$('#rows').innerHTML = MODELS.map(m => `
+  <tr><td><a href="${m.id}.html">${m.name}</a></td><td>${m.vendor}</td><td class="n">${m.size}</td><td class="n">${m.lines}</td>
+  <td class="n">${m.voxels}</td><td>${m.three}</td><td data-i="${m.offline ? 'yes' : 'no'}"></td></tr>`).join('');
+$$('.wx').forEach(el => {
+  el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'Weather');
+  el.innerHTML = WEATHERS.map(w => `<button type="button" data-w="${w}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICON[w]}</svg><span data-i="${w}"></span></button>`).join('');
+  el.addEventListener('click', e => { const b = e.target.closest('button'); if (b) setWeather(b.dataset.w); });
+});
+
+/* compare */
+const selL = $('#selL'), selR = $('#selR'), cmp = $('#cmp');
+selL.innerHTML = selR.innerHTML = MODELS.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+selL.value = MODELS[0].id; selR.value = 'gpt-6.3-astra';
+function drawCompare() {
+  for (const [sel, img, tag] of [[selL, '.left', '.l'], [selR, '.right', '.r']]) {
+    const name = sel.selectedOptions[0].text;
+    $(img, cmp).src = shot(sel.value, weather);
+    $(img, cmp).alt = name;
+    $('.tag' + tag, cmp).textContent = name;
+  }
+}
+selL.onchange = selR.onchange = drawCompare;
+$('input', cmp).oninput = e => cmp.style.setProperty('--p', e.target.value + '%');
+
+/* one weather for the whole page */
+function setWeather(w) {
+  const changed = w !== weather;
+  weather = w;
+  document.documentElement.dataset.w = w;
+  $$('.wx button').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w));
+  $('#hint').dataset.i = 'hint_' + w;
+  $('#hint').textContent = (lang === 'zh' ? ZH : EN)['hint_' + w];
+  if (changed) $$('.shot').forEach((el, i) => {
+    const [on, off] = [$('img:not(.off)', el), $('img.off', el)];
+    off.loading = 'eager'; // a lazy image below the fold would never finish decoding
+    off.src = shot(MODELS[i].id, w); off.alt = on.alt || `${MODELS[i].name}, ship in a bottle`;
+    off.decode().catch(() => {}).then(() => { if (weather === w) { off.classList.remove('off'); on.classList.add('off'); on.alt = ''; } });
+  });
+  drawCompare();
+  sea?.setWeather(w);
+}
+
+/* language */
+$$('[data-i]').forEach(el => { if (el.textContent) EN[el.dataset.i] ??= el.textContent; });
+let lang = new URLSearchParams(location.search).get('lang') || store.get('sib-lang') || (navigator.language.startsWith('zh') ? 'zh' : 'en');
+function setLang(l) {
+  lang = l;
+  const dict = l === 'zh' ? ZH : EN;
+  $$('[data-i]').forEach(el => el.textContent = dict[el.dataset.i]);
+  document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en';
+  $('#lang').textContent = l === 'zh' ? 'English' : '中文';
+}
+$('#lang').onclick = () => { setLang(lang === 'zh' ? 'en' : 'zh'); store.set('sib-lang', lang); };
+
+/* sound: surf, wind and rain are filtered noise; thunder is a falling low-pass burst */
+const sound = (() => {
+  let ac, out, noise, gains;
+  const MIX = { sunny:{ surf:.16, wind:.03, rain:0 }, night:{ surf:.11, wind:.02, rain:0 }, tempest:{ surf:.3, wind:.17, rain:.05 } };
+  let on = false;
+  function layer(type, freq, q, lfoRate, depth) {
+    const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ac.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
+    const g = ac.createGain(); g.gain.value = 0;
+    const lfo = ac.createOscillator(), d = ac.createGain(); lfo.frequency.value = lfoRate; d.gain.value = depth;
+    lfo.connect(d).connect(f.frequency); lfo.start();
+    src.connect(f).connect(g).connect(out); src.start(0, Math.random() * 3);
+    return g;
+  }
+  function init() {
+    ac = new AudioContext(); out = ac.createGain(); out.gain.value = 0; out.connect(ac.destination);
+    noise = ac.createBuffer(1, ac.sampleRate * 4, ac.sampleRate);
+    const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    gains = { surf:layer('lowpass', 420, .4, .11, 230), wind:layer('bandpass', 560, 5, .17, 260), rain:layer('highpass', 3800, .3, .3, 300) };
+  }
+  return {
+    get on() { return on; },
+    mix(w) { if (ac) for (const k in gains) gains[k].gain.setTargetAtTime(MIX[w][k], ac.currentTime, .8); },
+    toggle() {
+      if (!ac) init();
+      on = !on; ac.resume(); this.mix(weather);
+      out.gain.setTargetAtTime(on ? .9 : 0, ac.currentTime, .25);
+    },
+    duck(v) { if (on) out.gain.setTargetAtTime(.9 * v, ac.currentTime, .3); },
+    thunder(delay) {
+      if (!on) return;
+      const t = ac.currentTime + delay, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = noise; f.type = 'lowpass'; f.frequency.setValueAtTime(1500, t); f.frequency.exponentialRampToValueAtTime(60, t + 2.6);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.95, t + .03); g.gain.exponentialRampToValueAtTime(.28, t + .5); g.gain.exponentialRampToValueAtTime(.001, t + 3.4);
+      src.connect(f).connect(g).connect(out); src.start(t); src.stop(t + 3.6);
+    },
+  };
+})();
+$('#sound').onclick = e => {
+  sound.toggle();
+  const b = e.currentTarget; b.setAttribute('aria-pressed', sound.on);
+  b.dataset.i = sound.on ? 'soundOn' : 'soundOff';
+  b.textContent = (lang === 'zh' ? ZH : EN)[b.dataset.i];
+};
+
+const onNav = () => $('#nav').classList.toggle('solid', $('#fleet').getBoundingClientRect().top < innerHeight * 1.45 && scrollY > 80);
+addEventListener('scroll', onNav, { passive:true });
+
+/* ------------------------------------------------------------------ the sea */
+function makeSea() {
+  const stage = $('#stage'), cv = $('#sea');
+  const gl = cv.getContext('webgl2', { antialias:true, alpha:false, powerPreference:'high-performance' });
+  if (!gl) return null;
+
+  const WAVES = [[.93, .37, .15, 1.0], [.55, .83, .245, 1.32], [-.42, .91, .47, 1.9], [.8, -.6, .93, 2.7]]; // dir x, dir z, k, speed
+  const glslWaves = WAVES.map((w, i) => `h+=crest(dot(p,vec2(${w[0].toFixed(3)},${w[1].toFixed(3)}))*${w[2].toFixed(3)}-uT*${w[3].toFixed(3)})*uAmp[${i}];`).join('');
+  const COMMON = `#version 300 es
+precision highp float; precision highp int;
+uniform float uT,uFlash,uGust; uniform vec4 uAmp,uBolt; uniform vec3 uTop,uHor,uDeep,uMid,uCrest,uFoam,uSunC,uAmb,uSunD; uniform float uFog,uRain,uStars,uGlow,uClouds;
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float crest(float x){return pow(.5+.5*sin(x),1.7)*2.-.82;}
+float wave(vec2 p){float h=0.;${glslWaves}return h;}
+`;
+  const VS = COMMON + `
+layout(location=0) in vec3 aV; layout(location=1) in vec3 aN;
+layout(location=2) in vec3 iP; layout(location=3) in vec3 iS; layout(location=4) in vec3 iC; layout(location=5) in vec2 iD;
+uniform mat4 uVP,uM; uniform int uKind; uniform vec4 uShip; uniform vec2 uYaw;
+out vec3 vN,vC,vW,vL; out float vE;
+void main(){
+  vec3 c=iC,p,n=aN; float e=iD.x; vL=aV;
+  if(uKind==0){ // ocean column
+    vec2 q=iP.xz-uShip.xz; vec2 s=vec2(uYaw.x*q.x-uYaw.y*q.y,uYaw.y*q.x+uYaw.x*q.y);
+    float d=length(s/vec2(12.2,3.5)), h=wave(iP.xz);
+    h=mix(min(h,uShip.y+.7),h,smoothstep(.85,1.25,d));
+    float r=hash(iP.xz*.37), top=uAmp.x+uAmp.y+uAmp.z;
+    float slope=wave(iP.xz+vec2(1.1,.7))-h;
+    float k=clamp(h/top*.55+.42,0.,1.);
+    c=mix(uDeep,uMid,smoothstep(0.,.6,k)); c=mix(c,uCrest,smoothstep(.55,1.,k)*.85);
+    c*=.86+.28*r;
+    float churn=hash(floor(iP.xz*.5)+floor(uT*1.5+r*3.));
+    float f=smoothstep(.84,1.04,k+churn*.16+max(0.,-slope)*.05*uAmp.x)*step(.25,r);
+    f=max(f,(1.-smoothstep(1.02,1.5,d))*step(.85,d)*step(.35,churn));
+    c=mix(c,uFoam,f); e=f*uGlow;
+    float dep=6.; p=vec3(iP.x,h-dep*.5,iP.z)+aV*vec3(iS.x,dep,iS.z); vL.y=aV.y>0.?.5:-6.;
+    if(aN.y<.5) c*=.7;
+    if(abs(aN.x)>.5) n=vec3(0.,.35,.94); // same light on left and right faces, or a seam shows under the camera
+  } else if(uKind==1){ // ship
+    vec3 l=iP+aV*iS; float w=iD.y;
+    l.x+=w*(sin(uT*2.6+iP.y*.55+iP.z*.5)*.13*(.5+uAmp.x*.4)+uGust*.5);
+    l.z+=w*sin(uT*3.4+iP.x*.9)*.06;
+    p=(uM*vec4(l,1.)).xyz; n=mat3(uM)*aN;
+  } else if(uKind==2){ // rain
+    float y=mod(iP.y-uT*(38.+iD.y*14.),38.); float x=iP.x-(y-19.)*.42;
+    p=vec3(x,y-2.,iP.z)+vec3(aV.x*iS.x+aV.y*iS.y*.42,aV.y*iS.y,aV.z*iS.z)*step(iD.y,uRain); e=.55;
+  } else if(uKind==3){ // spray torn from the crests
+    float t=uT*(.45+iD.y*.4)+iD.y*17., a=fract(t); vec2 g=floor(t)*vec2(7.13,3.77);
+    vec2 b=vec2(fract(iP.x+g.x)*84.-42.,fract(iP.z+g.y)*58.-34.);
+    if(iD.x>.5){vec3 q=(uM*vec4(10.6,.2,(iP.z-.5)*3.,1.)).xyz; b=q.xz;}
+    float h=wave(b), pw=uAmp.x*.32, go=iD.x>.5?1.:smoothstep(.2,1.,h/(uAmp.x+uAmp.y));
+    p=vec3(b.x,h,b.y)+vec3(a*(3.+iP.x*5.),(a*(5.+iP.y*7.)-a*a*11.)*pw,(iP.z-.5)*5.*a);
+    p+=aV*iS*(1.-a)*go*smoothstep(.3,.9,pw); c=uFoam; e=.12+uGlow*.5;
+  } else { p=iP+aV*iS; }
+  vN=n;vC=c;vE=e;vW=p; gl_Position=uVP*vec4(p,1.);
+}`;
+  const FS = COMMON + `
+in vec3 vN,vC,vW,vL; in float vE; uniform vec4 uShip; uniform int uKind; out vec4 o;
+void main(){
+  vec3 n=normalize(vN);
+  float dl=max(dot(n,uSunD),0.);
+  vec3 l=uAmb*(.72+.38*n.y)+uSunC*dl;
+  vec3 b=uBolt.xyz-vW; l+=vec3(.72,.88,1.)*uFlash*(.35+1.1*max(dot(n,normalize(b)),0.))*(.5+900./(500.+dot(b,b)));
+  vec3 s=uShip.xyz+vec3(-6.,4.,3.)-vW; l+=vec3(1.,.55,.2)*uShip.w*(.35+.65*max(dot(n,normalize(s)),0.))*14./(10.+dot(s,s));
+  vec3 a=abs(vL); vec3 m=vec3(max(a.y,a.z)*step(.499,a.x),max(a.x,a.z)*step(.499,a.y),max(a.x,a.y)*step(.499,a.z));
+  float edge=uKind<2?smoothstep(.41,.5,uKind==0?(a.y>=.499?max(a.x,a.z):0.):max(m.x,max(m.y,m.z))):0.;
+  float far=length((vW.xz-uShip.xz)*vec2(.75,1.));
+  vec3 c=vC*l*(1.-edge*.2*exp(-far*.03));
+  c=mix(c,vC,clamp(vE,0.,1.)); c+=vC*max(vE-1.,0.);
+  float fog=1.-exp(-pow(max(far-14.,0.)/uFog,1.5));
+  vec3 fc=uHor+vec3(.45,.6,.7)*uFlash*exp(-abs(vW.x-uBolt.x)*.02)*.5;
+  o=vec4(mix(c,fc,(uKind==4?fog*.35:fog)*(vE>1.?.15:1.)),1.);
+}`;
+  const SVS = `#version 300 es
+void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);gl_Position=vec4(p,.99999,1.);}`;
+  const SFS = COMMON + `
+uniform vec2 uRes; uniform vec3 uR,uU,uF; uniform float uTan; out vec4 o;
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.5,s=0.;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+void main(){
+  vec2 u=(gl_FragCoord.xy*2.-uRes)/uRes.y*uTan; vec3 d=normalize(uF+uR*u.x+uU*u.y);
+  float y=max(d.y,0.); vec3 c=mix(uHor,uTop,1.-exp(-y*4.2));
+  vec2 az=vec2(atan(d.x,-d.z),d.y);
+  // stars and moon or sun, all on a square grid
+  vec2 g=floor(az*150.); float st=step(.9935,hash(g))*smoothstep(.02,.2,d.y);
+  c+=st*uStars*(.55+.45*sin(uT*2.+hash(g+3.)*40.));
+  vec2 sa=vec2(atan(uSunD.x,-uSunD.z),uSunD.y); vec2 q=(floor((az-sa)*105.)+.5)/105.; float r=length(q);
+  float disc=step(r,.072)*(1.-uClouds*uClouds);
+  c=mix(c,uSunC*1.25+.1-.12*step(.62,hash(floor((az-sa)*52.)+7.))*uStars,disc);
+  c+=uSunC*exp(-length(az-sa)*7.)*.4*(1.-uClouds*.8);
+  // clouds: blocky cells on a ceiling
+  vec2 p=d.xz/(d.y+.16); vec2 cell=floor(p*15.)/15.; vec2 w=vec2(uT*.035*(1.+uClouds*2.2),uT*.012);
+  float n=fbm(cell*.85+w), n2=fbm(cell*1.9-w*1.4+4.);
+  float cov=smoothstep(mix(.6,.2,uClouds),mix(.7,.62,uClouds),n)*smoothstep(.0,.13,d.y);
+  vec3 cc=mix(uTop*.55,uHor*1.18,n2*n2*1.9); cc=mix(mix(uHor,vec3(1.),.75-uStars*.75),cc,max(uClouds,uStars*.4));
+  vec3 bd=normalize(uBolt.xyz-vec3(0.,0.,0.)); float fl=exp(-length(az-vec2(atan(uBolt.x,-uBolt.z+38.),.34))*2.6);
+  cc+=vec3(.6,.75,.95)*uFlash*(fl*1.5+.14)*(.35+n2*1.3);
+  c+=vec3(.4,.55,.7)*uFlash*fl*.6;
+  c=mix(c,cc,cov*mix(.85,.96,uClouds));
+  c=mix(uHor+vec3(.45,.6,.7)*uFlash*fl*.5,c,smoothstep(-.01,.09,d.y));
+  o=vec4(c,1.);
+}`;
+  function program(vs, fs) {
+    const p = gl.createProgram();
+    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
+      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      gl.attachShader(p, sh);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+    const u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(p, i).name; u[a] = gl.getUniformLocation(p, a); }
+    return { p, u };
+  }
+  const cubes = program(VS, FS), sky = program(SVS, SFS);
+
+  /* unit cube */
+  const cube = [];
+  for (const [n, a, b] of [[[1,0,0],[0,1,0],[0,0,1]],[[-1,0,0],[0,0,1],[0,1,0]],[[0,1,0],[0,0,1],[1,0,0]],[[0,-1,0],[1,0,0],[0,0,1]],[[0,0,1],[1,0,0],[0,1,0]],[[0,0,-1],[0,1,0],[1,0,0]]])
+    for (const [s, t] of [[-1,-1],[1,-1],[1,1],[-1,-1],[1,1],[-1,1]])
+      cube.push(...n.map((v, i) => (v + a[i] * s + b[i] * t) / 2), ...n);
+  const cubeBuf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cube), gl.STATIC_DRAW);
+
+  function mesh(data, usage = gl.STATIC_DRAW) {
+    const vao = gl.createVertexArray(), buf = gl.createBuffer();
+    gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER, cubeBuf);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(data), usage);
+    [[2, 3, 0], [3, 3, 12], [4, 3, 24], [5, 2, 36]].forEach(([l, n, o]) => { gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, n, gl.FLOAT, false, 44, o); gl.vertexAttribDivisor(l, 1); });
+    return { vao, buf, n:data.length / 11 };
+  }
+
+  const rnd = (() => { let s = 1718; return () => (s = (s * 16807) % 2147483647) / 2147483647; })();
+  const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
+  const tint = (c, j) => { const k = 1 + (rnd() - .5) * j; return c.map(v => v * k); };
+
+  /* ocean: fine cells near the ship, coarse ones out to the horizon */
+  const ocean = [];
+  const cells = (x0, x1, z0, z1, s) => { for (let z = z0; z < z1; z += s) for (let x = x0; x < x1; x += s) ocean.push(x + s / 2, 0, z + s / 2, s, 1, s, 0, 0, 0, 0, 0); };
+  cells(-56, 56, -40, 44, 1); cells(-170, 170, -160, -40, 2.5); cells(-131, -56, -40, 10, 2.5); cells(56, 131, -40, 10, 2.5);
+
+  /* the ship, bow toward +x, one voxel = V units */
+  const V = .42, ship = [], C = {
+    hull:hex('#5a3520'), dark:hex('#3a2115'), red:hex('#8f2620'), gold:hex('#e0ab48'), deck:hex('#a5743f'), sail:hex('#f0e4c6'), seam:hex('#d6c59c'),
+    port:hex('#160d09'), glow:hex('#ffbe5a'), rope:hex('#2c1c12'), flag:hex('#c92c2c'), green:hex('#3dff9a'), lampred:hex('#ff4a3a'),
+  };
+  const put = (x, y, z, c, e = 0, w = 0, s = 1) => ship.push(x * V, y * V, z * V, s * V, s * V, s * V, ...c, e, w);
+  const deckAt = i => { const t = i / 25; return Math.round(5 + 2 * t * t + (t < -.5 ? 4 : 0) + (t < -.78 ? 3 : 0) + (t > .62 ? 2 : 0)); };
+  for (let i = -25; i <= 25; i++) {
+    const t = i / 25, deck = deckAt(i), bottom = Math.round(-5 + Math.max(0, t - .6) * 12);
+    const beam = 6.4 * (1 - Math.pow(Math.max(0, t), 2.8)) * (t < -.5 ? 1 - .3 * (-t - .5) : 1) + .4;
+    for (let y = bottom; y <= deck + 1; y++) {
+      const w = Math.round(beam * Math.min(1, .5 + .11 * (y - bottom)) * (y > 6 ? 1 - .018 * (y - 6) : 1));
+      for (let z = -w; z <= w; z++) {
+        const side = Math.abs(z) >= w - (t > .7 ? 2 : 0), stern = i === -25;
+        if (!side && !stern && y !== deck) continue;
+        if (y > deck && !side) continue;
+        let c = tint(y < 1 ? C.red : y < 6 ? C.hull : C.dark, .3), e = 0;
+        if (y === deck && !side) c = tint(C.deck, .25);
+        else if (y === 4 || y === deck + 1 || (t < -.5 && y === 9)) c = tint(C.gold, .15);
+        else if (y === 2 && Math.abs(t) < .74 && ((i % 5) + 5) % 5 < 2) { c = C.port; if (((i % 10) + 10) % 10 < 2) { c = C.glow.map(v => v * .8); e = .7; } }
+        else if (stern && (y === 6 || y === 7 || y === 10 || y === 11) && Math.abs(z) % 2 === 1) { c = C.glow; e = 1.25; }
+        else if (t < -.55 && t > -.97 && (y === 7 || y === 6) && ((i % 3) + 3) % 3 !== 0) { c = C.glow; e = 1.1; }
+        put(i, y, z, c, e);
+      }
+    }
+  }
+  const BRACE = -.62, cb = Math.cos(BRACE), sb = Math.sin(BRACE);
+  const braced = (mx, x, z) => [mx + x * cb - z * sb, x * sb + z * cb];
+  for (const [mx, H, k] of [[-14, 41, .88], [1, 50, 1], [15, 42, .9]]) {
+    const base = deckAt(mx);
+    for (let y = base; y < base + H; y++) put(mx, y, 0, tint(C.hull, .2), 0, 0, y > base + H * .7 ? .8 : 1.15);
+    for (const [y0, h, hw] of [[7, 12, 11], [21, 11, 9.4], [34, 8, 6.6]]) {
+      const Y = base + Math.round(y0 * k), hh = Math.round(h * k), w = hw * k;
+      for (let z = -Math.ceil(w) - 1; z <= Math.ceil(w) + 1; z++) { const [x, zz] = braced(mx, .4, z); put(x, Y + hh, zz, C.rope); }
+      for (let r = 0; r < hh; r++) for (let z = -Math.round(w); z <= Math.round(w); z++) {
+        const v = r / hh, nz = z / w; if (Math.abs(nz) > 1 - .1 * v) continue;
+        if (r === 0 && rnd() < .28 || r === 1 && rnd() < .08) continue;
+        const billow = (1 - nz * nz * .85) * Math.sin(Math.PI * (.12 + v * .8)), [x, zz] = braced(mx, 1.2 + billow * 3.6, z);
+        put(x, Y + r, zz, tint(r % 4 === 0 ? C.seam : C.sail, .08), 0, billow, 1.12);
+      }
+    }
+    for (let n = 1; n < 11; n++) for (const dy of [0, 1]) if (n < 9 || !dy) put(mx + n, base + H - 1 - dy, 0, tint(C.flag, .15), .15, n * .16);
+    put(mx + 1.4, base + Math.round(19 * k), 0, C.glow, 1.4, 0, 1.2);
+    for (const sd of [-1, 1]) for (const f of [-3, 0, 3]) for (let n = 0; n <= 34; n++) { const u = n / 34; put(mx + f * (1 - u) - 1, base + 1 + u * H * .66, sd * 6 * (1 - u), C.rope, 0, 0, .3); }
+  }
+  for (let n = 0; n < 17; n++) put(24 + n * .86, 9 + n * .42, 0, tint(C.hull, .2), 0, 0, 1);
+  for (const [x0, x1, y1] of [[17, 37, 40], [18, 30, 27]])
+    for (let x = x0; x < x1; x++) { const u = (x - x0) / (x1 - x0), lo = 12 + u * 4, hi = y1 - u * (y1 - 16); for (let y = Math.round(lo); y < hi; y++) { const q = Math.sin(Math.PI * Math.min(1, (y - lo) / (hi - lo + 1))) * (1 - u); put(x, y, 1 + q * 2.4, tint((x + y) % 5 ? C.sail : C.seam, .08), 0, q * .7); } }
+  for (let x = -27; x < -15; x++) for (let y = 16; y < 27 + (x + 15) * .3; y++) put(x, y, .6 + Math.sin((x + 27) / 12 * 3.1) * 1.6, tint(y % 4 ? C.sail : C.seam, .08), 0, .25);
+  for (const z of [-3, 3]) { put(-26, 15, z, C.glow, 1.6, 0, 1.6); put(-26, 14, z, C.gold); }
+  put(20, 12, 5, C.green, 1.4, 0, 1.2); put(20, 12, -5, C.lampred, 1.4, 0, 1.2);
+
+  /* a palm island on the horizon */
+  const isle = [], sand = hex('#e6cf96'), leaf = hex('#3f8f4a'), rock = hex('#5b6152');
+  const isleAt = (ox, oz, R, palms) => {
+    for (let x = -R; x <= R; x++) for (let z = -5; z <= 5; z++) {
+      const f = 1 - Math.hypot(x / R, z / 5.5); if (f <= 0) continue;
+      const h = Math.round(1 + f * f * R * .62 + rnd() * 1.2);
+      for (let y = Math.max(0, h - 2); y < h; y++) isle.push(ox + x * 1.5, y * 1.5 - .5, oz + z * 1.5, 1.5, y ? 1.5 : 8, 1.5, ...tint(h < 3 ? sand : rnd() < .2 ? rock : leaf, .3), 0, 0);
+    }
+    for (const [px, ph] of palms) {
+      for (let y = 0; y < ph; y++) isle.push(ox + px + y * y * .03, 2 + y, oz + 8, .7, 1, .7, ...tint(hex('#7a5a36'), .2), 0, 0);
+      for (let a = 0; a < 7; a++) for (let r = 0; r < 5; r++) isle.push(ox + px + ph * ph * .03 + Math.cos(a * .9) * r, 2 + ph - r * r * .16, oz + 8 + Math.sin(a * .9) * r, 1, .6, 1, ...tint(leaf, .3), 0, 0);
+    }
+  };
+  isleAt(-41, -84, 17, [[-17, 9], [-11, 11], [15, 8], [20, 10]]); isleAt(88, -112, 13, []);
+
+  const rain = [], spray = [];
+  for (let i = 0; i < 2600; i++) rain.push(rnd() * 100 - 46, rnd() * 38, rnd() * 50 - 28, .05, .7 + rnd() * .9, .05, .72, .84, .88, 0, rnd());
+  for (let i = 0; i < 760; i++) { const s = .16 + rnd() * .34; spray.push(rnd(), rnd(), rnd(), s, s, s, 1, 1, 1, i < 150 ? 1 : 0, rnd()); }
+
+  const M = { ocean:mesh(ocean), ship:mesh(ship), isle:mesh(isle), rain:mesh(rain), spray:mesh(spray), misc:mesh(new Array(11 * 900).fill(0), gl.DYNAMIC_DRAW) };
+
+  /* weather presets, blended over time */
+  const P = {
+    tempest:{ amp:[3.1, 1.75, .62, .22], top:'#0b151b', hor:'#50645f', deep:'#052126', mid:'#0d4f51', crest:'#3aa193', foam:'#dcebe5', sun:'#8c9a92', amb:'#8d9893', dir:[-.45, .62, .42], fog:62, rain:1, stars:0, glow:0, clouds:1, lamp:1.5 },
+    night:{ amp:[.62, .4, .17, .08], top:'#050a24', hor:'#24407c', deep:'#04102e', mid:'#0b2c60', crest:'#2563a0', foam:'#5cf5e2', sun:'#cddcff', amb:'#56689c', dir:[-.07, .29, -.93], fog:86, rain:0, stars:1, glow:.85, clouds:.12, lamp:1.9 },
+    sunny:{ amp:[.85, .5, .22, .1], top:'#1673c9', hor:'#bfe8ee', deep:'#056a8c', mid:'#0ba3b4', crest:'#6ee6d2', foam:'#ffffff', sun:'#8f7a4e', amb:'#c3c6c0', dir:[-.5, .55, .5], fog:120, rain:0, stars:0, glow:0, clouds:.08, lamp:.15 },
+  };
+  const flat = w => { const p = P[w]; return [...p.amp, ...['top', 'hor', 'deep', 'mid', 'crest', 'foam', 'sun', 'amb'].flatMap(k => hex(p[k])), ...p.dir, p.fog, p.rain, p.stars, p.glow, p.clouds, p.lamp]; };
+  let goal = flat(weather), cur = goal.slice();
+
+  /* lightning, shooting star, gulls */
+  let bolt = [], boltAt = -9, boltPos = [-20, 24, -74], nextBolt = 1.6, star = null, gust = 0, T = 4;
+  function strike(x = rnd() * 72 - 23) {
+    if (T - boltAt < .7) return; // keeps well under three flashes a second
+    bolt = []; boltAt = T; boltPos = [x, 22, -74];
+    const walk = (x, y, z, n, dir, s) => { for (; n-- > 0 && y > -1; y -= s * .95) { bolt.push([x, y, z, s]); x += Math.round((rnd() - .5 + dir) * 2.6) * s * .75; if (s > .8 && rnd() < .09) walk(x, y, z, 7 + rnd() * 13, rnd() < .5 ? -.42 : .42, s * .6); } };
+    walk(x, 54, -74, 90, 0, 1.25);
+    sound.thunder(.25 + rnd() * .7);
+    nextBolt = T + 4 + rnd() * 6;
+  }
+  function poke(nx) {
+    if (weather === 'tempest') strike(nx * 66 + 13);
+    else if (weather === 'night') star = { t:T, x:nx * 62 + 14 };
+    else gust = 1;
+  }
+
+  /* minimal matrices, column major */
+  const mul = (a, b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) o[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k]; return o; };
+  const norm = v => { const l = Math.hypot(...v); return v.map(x => x / l); };
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const crest = x => Math.pow(.5 + .5 * Math.sin(x), 1.7) * 2 - .82;
+  const wave = (x, z) => WAVES.reduce((h, w, i) => h + crest((x * w[0] + z * w[1]) * w[2] - T * w[3]) * cur[i], 0);
+
+  let W = 0, H = 0, scale = Math.min(devicePixelRatio, 1.6), bottled = 0, mx = 0, my = 0, sx = 0, sy = 0;
+  const pose = { y:0, pitch:0, roll:0 };
+  function resize() {
+    W = stage.clientWidth; H = stage.clientHeight;
+    cv.width = Math.round(W * scale); cv.height = Math.round(H * scale);
+    gl.viewport(0, 0, cv.width, cv.height);
+  }
+
+  function setCommon({ u }) {
+    const f = (n, v) => u[n] && gl.uniform1f(u[n], v), v3 = (n, i) => u[n] && gl.uniform3f(u[n], cur[i], cur[i + 1], cur[i + 2]);
+    f('uT', T); f('uFlash', flash()); f('uGust', gust);
+    u.uAmp && gl.uniform4f(u.uAmp, cur[0], cur[1], cur[2], cur[3]);
+    ['uTop', 'uHor', 'uDeep', 'uMid', 'uCrest', 'uFoam', 'uSunC', 'uAmb'].forEach((n, i) => v3(n, 4 + i * 3));
+    if (u.uSunD) gl.uniform3f(u.uSunD, ...norm(cur.slice(28, 31)));
+    f('uFog', cur[31]); f('uRain', cur[32]); f('uStars', cur[33]); f('uGlow', cur[34]); f('uClouds', cur[35]);
+    u.uBolt && gl.uniform4f(u.uBolt, ...boltPos, 1);
+  }
+  const flash = () => { const a = T - boltAt; return a > 1.4 ? 0 : (a < .09 ? 1 : .8 * Math.exp(-(a - .09) * 5) + (a > .2 && a < .3 ? .3 : 0)); };
+
+  function draw() {
+    const portrait = W / H < .9, sX = portrait ? 0 : Math.min(11, W / H * 6.6), ease = bottled * bottled * (3 - 2 * bottled);
+    const mix = (a, b) => a + (b - a) * ease, tilt = cur[0] / 2.7;
+    const yaw = .52;
+    const hx = Math.cos(yaw) * 8, hz = -Math.sin(yaw) * 8, bow = wave(sX + hx, hz), aft = wave(sX - hx, -hz), mid = wave(sX, 0);
+    const port = wave(sX - Math.sin(yaw) * 4, -Math.cos(yaw) * 4), star4 = wave(sX + Math.sin(yaw) * 4, Math.cos(yaw) * 4);
+    const k = calm ? 1 : .09;
+    pose.y += ((bow + aft + mid) / 3 - .1 - pose.y) * k;
+    pose.pitch += (Math.atan2(bow - aft, 16) * 1.05 - pose.pitch) * k;
+    pose.roll += (Math.atan2(port - star4, 8) * .6 - pose.roll) * k;
+    const [cy, syaw, cp, sp, cr, sr] = [Math.cos(yaw), Math.sin(yaw), Math.cos(pose.pitch), Math.sin(pose.pitch), Math.cos(pose.roll), Math.sin(pose.roll)];
+    const Mo = mul(mul([cy, 0, -syaw, 0, 0, 1, 0, 0, syaw, 0, cy, 0, sX, pose.y, 0, 1], [cp, sp, 0, 0, -sp, cp, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]), [1, 0, 0, 0, 0, cr, sr, 0, 0, -sr, cr, 0, 0, 0, 0, 1]);
+
+    const tan = Math.tan((portrait ? 27 : 21) * Math.PI / 180);
+    const far = portrait ? 62 : Math.max(38, 38 * 1.5 / (W / H));
+    const bob = calm ? 0 : wave(0, 30) * .22;
+    const zEnd = portrait ? 178 : 98;
+    const eye = [mix(sx * 5 - 7, sX - 9 + sx * 3), mix((portrait ? 9 : 7.6) + bob - sy * 1.6, 11), mix(far, zEnd)];
+    const aim = [mix(sx * 1.5, sX), mix((portrait ? -5.5 : 9.6) + bob * .6, portrait ? -12 : 6.6), 0];
+    const f = norm(aim.map((v, i) => v - eye[i])), rl = calm ? 0 : Math.sin(T * .55) * .022 * tilt * (1 - ease);
+    const up = [Math.sin(rl), Math.cos(rl), 0], r = norm(cross(f, up)), u = cross(r, f);
+    const near = 1, farP = 420, a = W / H;
+    const proj = [1 / tan / a, 0, 0, 0, 0, 1 / tan, 0, 0, 0, 0, (farP + near) / (near - farP), -1, 0, 0, 2 * farP * near / (near - farP), 0];
+    const view = [r[0], u[0], -f[0], 0, r[1], u[1], -f[1], 0, r[2], u[2], -f[2], 0, -dot(r, eye), -dot(u, eye), dot(f, eye), 1];
+    const VP = mul(proj, view);
+
+    gl.disable(gl.DEPTH_TEST);
+    gl.useProgram(sky.p); setCommon(sky);
+    gl.uniform2f(sky.u.uRes, cv.width, cv.height); gl.uniform1f(sky.u.uTan, tan);
+    gl.uniform3f(sky.u.uR, ...r); gl.uniform3f(sky.u.uU, ...u); gl.uniform3f(sky.u.uF, ...f);
+    gl.bindVertexArray(null); gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(cubes.p); setCommon(cubes);
+    gl.uniformMatrix4fv(cubes.u.uVP, false, VP); gl.uniformMatrix4fv(cubes.u.uM, false, Mo);
+    gl.uniform4f(cubes.u.uShip, sX, pose.y, 0, cur[36]); gl.uniform2f(cubes.u.uYaw, cy, syaw);
+    const go = (m, kind, n = m.n) => { gl.uniform1i(cubes.u.uKind, kind); gl.bindVertexArray(m.vao); gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, n); };
+    go(M.ocean, 0); go(M.ship, 1); go(M.isle, 5); go(M.spray, 3);
+    if (cur[32] > .02) go(M.rain, 2);
+
+    const d = [], since = T - boltAt;
+    if (since < .42) for (const [x, y, z, s] of bolt) { const g = s * (1 - since * 1.6); d.push(x, y, z, g, s * 1.05, g, .9, .97, 1, 2, 0); }
+    if (star) { const t = (T - star.t) / 1.1; if (t > 1) star = null; else for (let i = 0; i < 26; i++) { const s = 2 * (1 - i / 26) * Math.sin(Math.PI * Math.min(1, t * 1.1)); d.push(star.x - 18 + t * 52 - i * 1.3, 48 - t * 17 + i * .44, -80, s, s, s, .85, .95, 1, 1.4, 0); } }
+    const day = Math.max(0, 1 - cur[35] * 4) * (1 - cur[33]) ;
+    if (day > .3) for (let i = 0; i < 9; i++) {
+      const a = T * (.16 + i * .012) + i * 1.9, x = Math.cos(a) * (13 + i * 2) - 6 + i, y = 16 + Math.sin(T * .5 + i) * 1.6 + i % 4 * 1.7, z = -14 + Math.sin(a) * 12, fl = Math.sin(T * 5 + i * 2) * .35;
+      for (const [dx, dy, s] of [[0, 0, .5], [-.5, fl * .6, .42], [.5, fl * .6, .42], [-.95, fl * 1.4, .34], [.95, fl * 1.4, .34]]) d.push(x + dx, y + dy, z, s * day, .16 * day, s * day, 1, 1, 1, .4, 0);
+    }
+    if (d.length) { gl.bindBuffer(gl.ARRAY_BUFFER, M.misc.buf); gl.bufferSubData(gl.ARRAY_BUFFER, 0, new Float32Array(d.slice(0, 11 * 900))); go(M.misc, 4, Math.min(900, d.length / 11)); }
+  }
+
+  /* loop: pauses off screen, drops resolution on slow machines */
+  let last = 0, slow = 0, seen = true, shown = -1, frames = 0;
+  function tick(now) {
+    requestAnimationFrame(tick);
+    const raw = (now - last) / 1000; last = now;
+    if (!seen || document.hidden) return;
+    const dt = Math.min(raw, .05); T += dt; frames++;
+    slow += ((raw > .024 && raw < .2 ? 1 : 0) - slow) * .02;
+    if (slow > .6 && scale > .8) { scale *= .8; slow = 0; resize(); }
+    for (let i = 0; i < cur.length; i++) cur[i] += (goal[i] - cur[i]) * Math.min(1, dt * 1.7);
+    sx += (mx - sx) * dt * 2; sy += (my - sy) * dt * 2; gust *= Math.exp(-dt * 1.1);
+    if (weather === 'tempest' && T > nextBolt) strike();
+    const fl = Math.round(flash() * 20) / 20;
+    if (fl !== shown) stage.style.setProperty('--flash', shown = fl);
+    draw();
+  }
+  resize();
+  new ResizeObserver(() => { resize(); if (calm) draw(); room.layout(); }).observe(stage);
+  new IntersectionObserver(([e]) => { seen = e.isIntersecting; sound.duck(seen ? 1 : .25); }).observe(stage);
+  if (calm) { for (let i = 0; i < 3; i++) draw(); }
+  else {
+    requestAnimationFrame(t => { last = t; tick(t); });
+    stage.addEventListener('pointermove', e => { mx = e.clientX / W * 2 - 1; my = e.clientY / H * 2 - 1; });
+    stage.addEventListener('click', e => { if (!e.target.closest('a,button')) poke(e.clientX / W * 2 - 1); });
+  }
+  return {
+    setWeather(w) { goal = flat(w); nextBolt = T + 1.4; sound.mix(w); if (calm) { cur = goal.slice(); draw(); } },
+    set bottled(v) { bottled = v; },
+    get stats() { return { frames, scale, cubes:M.ocean.n + M.ship.n + M.isle.n + M.rain.n + M.spray.n }; },
+  };
+}
+
+/* the captain's desk: one dark sheet with a bottle-shaped hole, scaled down over the sea while scrolling */
+const room = (() => {
+  const svg = $('#room'), copy = $('#copy'), shade = $('#shade'), sealed = $('#sealed');
+  let g, cx = 0, cy = 0, s0 = 1;
+  function layout() {
+    const w = innerWidth, h = $('#stage').clientHeight, L = Math.min(w * .66, h * 1.0), Hh = L * .47;
+    cx = w / 2 - L * .11; cy = h * .39;
+    s0 = 1.12 * Math.max(cx / (L * .42), (w - cx) / (L * .27), cy / (Hh * .44), (h - cy) / (Hh * .44));
+    const n = v => v.toFixed(1), X = v => n(v * L), Y = v => n(v * Hh);
+    const bottle = `M${X(-.5)} ${Y(-.3)}Q${X(-.5)} ${Y(-.5)} ${X(-.42)} ${Y(-.5)}L${X(.28)} ${Y(-.5)}C${X(.4)} ${Y(-.5)} ${X(.42)} ${Y(-.17)} ${X(.5)} ${Y(-.16)}L${X(.64)} ${Y(-.16)}L${X(.64)} ${Y(.16)}L${X(.5)} ${Y(.16)}C${X(.42)} ${Y(.17)} ${X(.4)} ${Y(.5)} ${X(.28)} ${Y(.5)}L${X(-.42)} ${Y(.5)}Q${X(-.5)} ${Y(.5)} ${X(-.5)} ${Y(.3)}Z`;
+    const cork = [0, 1, 2, 3].map(i => `<rect x="${X(.615 + i * .026)}" y="${Y(-.15 - i * .012)}" width="${X(.027)}" height="${Y(.3 + i * .024)}" fill="${['#a9763f', '#bd8750', '#a06d38', '#c49058'][i]}"/>`).join('');
+    svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    svg.innerHTML = `<defs>
+      <linearGradient id="gl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".34"/><stop offset=".16" stop-color="#fff" stop-opacity=".05"/><stop offset=".8" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient>
+      <linearGradient id="br" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6d4517"/><stop offset=".35" stop-color="#f4d183"/><stop offset=".6" stop-color="#b9802f"/><stop offset="1" stop-color="#5b3811"/></linearGradient>
+      <radialGradient id="cd"><stop offset="0" stop-color="#ffb352" stop-opacity=".34"/><stop offset="1" stop-color="#ffb352" stop-opacity="0"/></radialGradient></defs>
+      <g><path fill-rule="evenodd" style="fill:var(--bg)" d="M-9999 -9999H9999V9999H-9999Z${bottle}"/>
+        <ellipse cy="${Y(.98)}" rx="${X(.62)}" ry="${Y(.3)}" fill="url(#cd)"/>
+        <path d="M${X(-.3)} ${Y(.47)}Q0 ${Y(.92)} ${X(.3)} ${Y(.47)}l${X(.022)} ${Y(.03)}Q0 ${Y(1.06)} ${X(-.322)} ${Y(.5)}Z" fill="url(#br)"/>
+        <path d="M${X(-.035)} ${Y(.7)}h${X(.07)}v${Y(.13)}h${X(.07)}v${Y(.05)}h${X(.06)}v${Y(.05)}h${X(.05)}v${Y(.05)}h${X(-.43)}v${Y(-.05)}h${X(.05)}v${Y(-.05)}h${X(.06)}v${Y(-.05)}h${X(.07)}Z" fill="url(#br)"/>
+        ${cork}
+        <path d="${bottle}" fill="url(#gl)" stroke="#dff2f0" stroke-opacity=".55" stroke-width="${n(L * .006)}"/>
+        <path d="M${X(-.43)} ${Y(-.39)}H${X(.2)}" stroke="#fff" stroke-opacity=".5" stroke-width="${n(L * .009)}" stroke-linecap="round"/>
+        <path d="M${X(-.46)} ${Y(-.2)}V${Y(.16)}" stroke="#fff" stroke-opacity=".28" stroke-width="${n(L * .006)}" stroke-linecap="round"/></g>`;
+    g = svg.lastElementChild; onScroll();
+  }
+  function onScroll() {
+    if (document.body.classList.contains('flat')) return;
+    const hero = $('#hero'), p = Math.max(0, Math.min(1, scrollY / (hero.offsetHeight - innerHeight) * 1.18)), e = p * p * (3 - 2 * p);
+    if (sea) sea.bottled = p;
+    svg.style.visibility = p > .01 ? 'visible' : 'hidden';
+    g?.setAttribute('transform', `translate(${cx} ${cy}) scale(${Math.exp(Math.log(s0) * (1 - e))})`);
+    const fade = Math.max(0, 1 - p * 3.4);
+    copy.style.opacity = shade.style.opacity = fade; copy.style.visibility = fade ? 'visible' : 'hidden';
+    sealed.style.opacity = Math.max(0, (p - .78) / .22);
+  }
+  addEventListener('scroll', onScroll, { passive:true });
+  return { layout };
+})();
+
+setLang(lang);
+setWeather(weather);
+onNav();
+try { sea = makeSea(); } catch (e) { console.warn('Sea disabled:', e); }
+if (!sea || calm) document.body.classList.add('flat');
+if (!sea) $('#sea').remove();
+room.layout();
+</script>
+</body>
+</html>
