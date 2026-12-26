@@ -1,14 +1,14 @@
-<a href="https://liwang2013.github.io/ship-in-a-bottle/"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle: one prompt, nine AI models, nine storms under glass"></a>
+<a href="https://liwang2013.github.io/ship-in-a-bottle/"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle: one prompt, ten AI models, ten storms under glass"></a>
 
 # Voxel Ship in a Bottle
 
 **English** · [简体中文](README.zh-CN.md)
 
-A visual **LLM benchmark**. Nine models got the same prompt: build a voxel tall ship sealed in a glass bottle with **Three.js**, in one HTML file, then give it sun, moonlight and a tempest. Every result runs in your browser.
+A visual **LLM benchmark**. Ten models got the same prompt: build a voxel tall ship sealed in a glass bottle with **Three.js**, in one HTML file, then give it sun, moonlight and a tempest. Every result runs in your browser.
 
 ### [▶ Open the live gallery](https://liwang2013.github.io/ship-in-a-bottle/)
 
-The landing page opens in the middle of a voxel storm. Click the sky for lightning, then scroll to seal the whole sea in a bottle. One switch changes the weather across all nine ships, and any two can be compared side by side.
+The landing page opens in the middle of a voxel storm. Click the sky for lightning, then scroll to seal the whole sea in a bottle. One switch changes the weather across all ten ships, and any two can be compared side by side.
 
 [Gallery](#gallery) · [Controls](#controls) · [Prompt](#prompt) · [Comparison](#comparison) · [What to look for](#what-to-look-for) · [Run locally](#run-locally)
 
@@ -42,14 +42,21 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.3-astra.html">▶ Open live</a> · <a href="gpt-6.3-astra.html">Source</a>
     </td>
     <td width="50%" valign="top">
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-tempest.webp" alt="GPT 6.2 Sol: Tempest"></a><br>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-sunny.webp" width="49%" alt="GPT 6.2 Sol: Sunny"></a>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-night.webp" width="49%" alt="GPT 6.2 Sol: Night"></a><br>
+      <b>GPT 6.2 Sol</b> · OpenAI<br>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html">▶ Open live</a> · <a href="gpt-6.2-sol.html">Source</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-tempest.webp" alt="Gemini Helium: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-sunny.webp" width="49%" alt="Gemini Helium: Sunny"></a>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-night.webp" width="49%" alt="Gemini Helium: Night"></a><br>
       <b>Gemini Helium</b> · Google<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html">▶ Open live</a> · <a href="gemini-helium.html">Source</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-tempest.webp" alt="Gemini 4 Neon: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-sunny.webp" width="49%" alt="Gemini 4 Neon: Sunny"></a>
@@ -57,6 +64,8 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <b>Gemini 4 Neon</b> · Google<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html">▶ Open live</a> · <a href="gemini-4-neon.html">Source</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-tempest.webp" alt="DeepSeek V4.1 Flash 1214: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-sunny.webp" width="49%" alt="DeepSeek V4.1 Flash 1214: Sunny"></a>
@@ -64,8 +73,6 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <b>DeepSeek V4.1 Flash 1214</b> · DeepSeek<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html">▶ Open live</a> · <a href="deepseek-v4.1-flash-1214.html">Source</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-tempest.webp" alt="Muse Spark 1.3: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-sunny.webp" width="49%" alt="Muse Spark 1.3: Sunny"></a>
@@ -73,6 +80,8 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <b>Muse Spark 1.3</b> · Meta<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html">▶ Open live</a> · <a href="muse-spark-1.3.html">Source</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html"><img src="screenshots/muse-ember-1.1-tempest.webp" alt="Muse Ember 1.1: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html"><img src="screenshots/muse-ember-1.1-sunny.webp" width="49%" alt="Muse Ember 1.1: Sunny"></a>
@@ -80,8 +89,6 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <b>Muse Ember 1.1</b> · Meta<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html">▶ Open live</a> · <a href="muse-ember-1.1.html">Source</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html"><img src="screenshots/grok-bot-tempest.webp" alt="Grok Bot: Tempest"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html"><img src="screenshots/grok-bot-sunny.webp" width="49%" alt="Grok Bot: Sunny"></a>
@@ -89,7 +96,6 @@ Click a picture to open the live ship. Large: Tempest. Small: Sunny and Night.
       <b>Grok Bot</b> · xAI<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html">▶ Open live</a> · <a href="grok-bot.html">Source</a>
     </td>
-    <td width="50%"></td>
   </tr>
 </table>
 
@@ -126,6 +132,7 @@ Read the [full prompt](prompt.md).
 | [Claude Opus 5.6](claude-opus-5.6.html) | Anthropic | 906.8 | 8,459 | 2,860,973 | r188 | Yes |
 | [Claude Sonnet 5.6](claude-sonnet-5.6.html) | Anthropic | 29.0 | 378 | 62,024 | r149 | No, needs a CDN |
 | [GPT 6.3 Astra](gpt-6.3-astra.html) | OpenAI | 546.8 | 3,926 | 10,916 | r180 | Yes |
+| [GPT 6.2 Sol](gpt-6.2-sol.html) | OpenAI | 712.5 | 930 | 13,424 | r160 | Yes |
 | [Gemini Helium](gemini-helium.html) | Google | 662.4 | 4,880 | 38,793 | r188 | Yes |
 | [Gemini 4 Neon](gemini-4-neon.html) | Google | 135.4 | 3,525 | 16,733 | r165 | No, needs a CDN |
 | [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | DeepSeek | 229.3 | 4,593 | 17,642 | r160 | No, needs a CDN |

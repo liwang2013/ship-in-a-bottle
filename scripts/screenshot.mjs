@@ -24,6 +24,7 @@ const models = {
   'claude-opus-5.6': w => `input[name="weather"][value="${w}"]`,
   'claude-sonnet-5.6': byAttr('data-w'),
   'gpt-6.3-astra': w => `nav button:nth-of-type(${WEATHERS.indexOf(w) + 1})`,
+  'gpt-6.2-sol': w => `nav button:nth-of-type(${WEATHERS.indexOf(w) + 1})`,
   'gemini-helium': byAttr('data-weather'),
   'gemini-4-neon': byAttr('data-weather'),
   'deepseek-v4.1-flash-1214': byAttr('data-weather'),
@@ -104,7 +105,7 @@ if (!only || only === 'hero') {
   });
   await withPage('social-preview', { width: 1280, height: 640, deviceScaleFactor: 1.5 }, async page => {
     await storm(page, 'nav, #copy .row, #hint { display: none !important } #copy h1 { font-size: 104px } #copy .lede { font-size: 23px; margin-bottom: 0; max-width: 24em }');
-    await page.evaluate(() => { document.querySelector('.lede').textContent = 'One prompt. Nine AI models. Nine storms under glass.'; });
+    await page.evaluate(() => { document.querySelector('.lede').textContent = 'One prompt. Ten AI models. Ten storms under glass.'; });
     await page.mouse.click(560, 60); // lightning
     await sleep(60);
     await page.screenshot({ path: out('social-preview.jpg'), type: 'jpeg', quality: 86 });

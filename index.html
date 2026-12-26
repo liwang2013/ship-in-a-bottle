@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Voxel Ship in a Bottle · One prompt, nine storms under glass</title>
-<meta name="description" content="A visual LLM benchmark: nine models turn one prompt into an interactive voxel ship in a bottle, with sun, moonlight and a Caribbean tempest.">
+<title>Voxel Ship in a Bottle · One prompt, ten storms under glass</title>
+<meta name="description" content="A visual LLM benchmark: ten models turn one prompt into an interactive voxel ship in a bottle, with sun, moonlight and a Caribbean tempest.">
 <meta name="theme-color" content="#061318">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Voxel Ship in a Bottle · One prompt, nine storms under glass">
-<meta property="og:description" content="Nine AI models, one prompt, nine voxel tall ships sealed in glass. Tip the bottles and call down the lightning in your browser.">
+<meta property="og:title" content="Voxel Ship in a Bottle · One prompt, ten storms under glass">
+<meta property="og:description" content="Ten AI models, one prompt, ten voxel tall ships sealed in glass. Tip the bottles and call down the lightning in your browser.">
 <meta property="og:url" content="https://liwang2013.github.io/ship-in-a-bottle/">
 <meta property="og:image" content="https://liwang2013.github.io/ship-in-a-bottle/screenshots/social-preview.jpg">
 <meta name="twitter:card" content="summary_large_image">
@@ -85,7 +85,7 @@ h2{font-size:clamp(34px,4.4vw,58px);letter-spacing:-.01em;text-wrap:balance}
 .head{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:22px;margin-bottom:34px}
 
 /* gallery */
-.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:38px 26px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:44px 30px}
 .shot{position:relative;display:block;aspect-ratio:16/10;border-radius:10px;overflow:hidden;background:#04090c;box-shadow:0 0 0 1px var(--line)}
 .shot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:opacity .8s,scale .7s cubic-bezier(.2,.7,.2,1)}
 .shot img.off{opacity:0}
@@ -157,7 +157,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:34px 0 48px;col
     <div id="copy">
       <div class="wrap">
         <h1><span>Voxel Ship</span><span>in a Bottle</span></h1>
-        <p class="lede" data-i="lede">One prompt went out to nine AI models: build a voxel tall ship, seal it in glass, then give it sun, moonlight and a tempest. All nine came back seaworthy enough to open in your browser.</p>
+        <p class="lede" data-i="lede">One prompt went out to ten AI models: build a voxel tall ship, seal it in glass, then give it sun, moonlight and a tempest. All ten came back seaworthy enough to open in your browser.</p>
         <div class="row">
           <a class="btn primary" href="#fleet" data-i="cta">Board the ships</a>
           <div class="wx"></div>
@@ -166,7 +166,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:34px 0 48px;col
         <p id="hint" data-i="hint_tempest">Click the sky to call down lightning.</p>
       </div>
     </div>
-    <div id="sealed"><p data-i="sealed">Now see how nine models bottled it.</p></div>
+    <div id="sealed"><p data-i="sealed">Now see how ten models bottled it.</p></div>
   </div>
 </header>
 
@@ -174,7 +174,7 @@ footer{margin-top:110px;border-top:1px solid var(--line);padding:34px 0 48px;col
   <section id="fleet" class="wrap">
     <div class="head">
       <div>
-        <h2 data-i="fTitle">Nine ships, nine bottles</h2>
+        <h2 data-i="fTitle">Ten ships, ten bottles</h2>
         <p class="sub" data-i="fSub">Pick a weather to change every bottle at once. Click a picture to open the live ship, then tip the bottle by its ends and click the sky inside.</p>
       </div>
       <div class="wx"></div>
@@ -241,6 +241,7 @@ const MODELS = [
   { id:'claude-opus-5.6',   name:'Claude Opus 5.6',   vendor:'Anthropic', size:'906.8', lines:'8,459', three:'r188', voxels:'2,860,973', offline:true },
   { id:'claude-sonnet-5.6', name:'Claude Sonnet 5.6', vendor:'Anthropic', size:'29.0',  lines:'378',   three:'r149', voxels:'62,024',    offline:false },
   { id:'gpt-6.3-astra',     name:'GPT 6.3 Astra',     vendor:'OpenAI',    size:'546.8', lines:'3,926', three:'r180', voxels:'10,916',    offline:true },
+  { id:'gpt-6.2-sol',       name:'GPT 6.2 Sol',       vendor:'OpenAI',    size:'712.5', lines:'930',   three:'r160', voxels:'13,424',    offline:true },
   { id:'gemini-helium',     name:'Gemini Helium',     vendor:'Google',    size:'662.4', lines:'4,880', three:'r188', voxels:'38,793',    offline:true },
   { id:'gemini-4-neon',     name:'Gemini 4 Neon',     vendor:'Google',    size:'135.4', lines:'3,525', three:'r165', voxels:'16,733',    offline:false },
   { id:'deepseek-v4.1-flash-1214', name:'DeepSeek V4.1 Flash 1214', vendor:'DeepSeek', size:'229.3', lines:'4,593', three:'r160', voxels:'17,642', offline:false },
@@ -257,12 +258,12 @@ const ICON = {
 
 const ZH = {
   navFleet:'船队', navCompare:'对比', navPrompt:'题目',
-  lede:'同一段提示词发给九个 AI 模型：造一艘体素三桅帆船，封进玻璃瓶，再给它晴天、月夜和暴风雨。九艘船都造好了，点开就能在浏览器里玩。',
+  lede:'同一段提示词发给十个 AI 模型：造一艘体素三桅帆船，封进玻璃瓶，再给它晴天、月夜和暴风雨。十艘船都造好了，点开就能在浏览器里玩。',
   cta:'登船', soundOff:'声音：关', soundOn:'声音：开',
   hint_tempest:'点击天空，召唤闪电。', hint_night:'点击天空，放一颗流星。', hint_sunny:'点击天空，送来一阵风。',
-  sealed:'来看看九个模型如何把风暴装进瓶中。',
+  sealed:'来看看十个模型如何把风暴装进瓶中。',
   sunny:'晴天', night:'月夜', tempest:'暴风雨',
-  fTitle:'九艘船，九只瓶', fSub:'选择天气，所有瓶子会一起变化。点击图片打开在线作品，然后拖动瓶子两端让它倾斜，再点点瓶中的天空。',
+  fTitle:'十艘船，十只瓶', fSub:'选择天气，所有瓶子会一起变化。点击图片打开在线作品，然后拖动瓶子两端让它倾斜，再点点瓶中的天空。',
   live:'在线打开', source:'源码',
   cTitle:'两船并排', cSub:'任选两个模型，拖动罗盘。也可以用方向键。',
   pTitle:'航行指令', pSub:'所有模型拿到同一份需求，各交回一个 HTML 文件。', pFull:'查看完整提示词',

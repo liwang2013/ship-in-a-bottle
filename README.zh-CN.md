@@ -1,14 +1,14 @@
-<a href="https://liwang2013.github.io/ship-in-a-bottle/?lang=zh"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle：一段提示词，九个 AI 模型，九场瓶中风暴"></a>
+<a href="https://liwang2013.github.io/ship-in-a-bottle/?lang=zh"><img src="screenshots/social-preview.jpg" width="100%" alt="Voxel Ship in a Bottle：一段提示词，十个 AI 模型，十场瓶中风暴"></a>
 
 # Voxel Ship in a Bottle · 体素瓶中船
 
 [English](README.md) · **简体中文**
 
-一个可视化**大模型评测**。九个模型拿到同一段提示词：用 **Three.js** 在一个 HTML 文件里造一艘封在玻璃瓶中的体素三桅帆船，再给它晴天、月夜和暴风雨。每件作品都能直接在浏览器里运行。
+一个可视化**大模型评测**。十个模型拿到同一段提示词：用 **Three.js** 在一个 HTML 文件里造一艘封在玻璃瓶中的体素三桅帆船，再给它晴天、月夜和暴风雨。每件作品都能直接在浏览器里运行。
 
 ### [▶ 打开在线画廊](https://liwang2013.github.io/ship-in-a-bottle/?lang=zh)
 
-首页一打开就是一片体素风暴海。点击天空召唤闪电，向下滚动，整片海会被收进瓶中。一个开关可以同时切换九艘船的天气，也可以任选两艘并排对比。
+首页一打开就是一片体素风暴海。点击天空召唤闪电，向下滚动，整片海会被收进瓶中。一个开关可以同时切换十艘船的天气，也可以任选两艘并排对比。
 
 [画廊](#画廊) · [操作方法](#操作方法) · [提示词](#提示词) · [参数对比](#参数对比) · [看点](#看点) · [本地运行](#本地运行)
 
@@ -42,14 +42,21 @@
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.3-astra.html">▶ 在线打开</a> · <a href="gpt-6.3-astra.html">源码</a>
     </td>
     <td width="50%" valign="top">
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-tempest.webp" alt="GPT 6.2 Sol: 暴风雨"></a><br>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-sunny.webp" width="49%" alt="GPT 6.2 Sol: 晴天"></a>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html"><img src="screenshots/gpt-6.2-sol-night.webp" width="49%" alt="GPT 6.2 Sol: 月夜"></a><br>
+      <b>GPT 6.2 Sol</b> · OpenAI<br>
+      <a href="https://liwang2013.github.io/ship-in-a-bottle/gpt-6.2-sol.html">▶ 在线打开</a> · <a href="gpt-6.2-sol.html">源码</a>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-tempest.webp" alt="Gemini Helium: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-sunny.webp" width="49%" alt="Gemini Helium: 晴天"></a>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html"><img src="screenshots/gemini-helium-night.webp" width="49%" alt="Gemini Helium: 月夜"></a><br>
       <b>Gemini Helium</b> · Google<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-helium.html">▶ 在线打开</a> · <a href="gemini-helium.html">源码</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-tempest.webp" alt="Gemini 4 Neon: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html"><img src="screenshots/gemini-4-neon-sunny.webp" width="49%" alt="Gemini 4 Neon: 晴天"></a>
@@ -57,6 +64,8 @@
       <b>Gemini 4 Neon</b> · Google<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/gemini-4-neon.html">▶ 在线打开</a> · <a href="gemini-4-neon.html">源码</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-tempest.webp" alt="DeepSeek V4.1 Flash 1214: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html"><img src="screenshots/deepseek-v4.1-flash-1214-sunny.webp" width="49%" alt="DeepSeek V4.1 Flash 1214: 晴天"></a>
@@ -64,8 +73,6 @@
       <b>DeepSeek V4.1 Flash 1214</b> · DeepSeek<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/deepseek-v4.1-flash-1214.html">▶ 在线打开</a> · <a href="deepseek-v4.1-flash-1214.html">源码</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-tempest.webp" alt="Muse Spark 1.3: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html"><img src="screenshots/muse-spark-1.3-sunny.webp" width="49%" alt="Muse Spark 1.3: 晴天"></a>
@@ -73,6 +80,8 @@
       <b>Muse Spark 1.3</b> · Meta<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-spark-1.3.html">▶ 在线打开</a> · <a href="muse-spark-1.3.html">源码</a>
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html"><img src="screenshots/muse-ember-1.1-tempest.webp" alt="Muse Ember 1.1: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html"><img src="screenshots/muse-ember-1.1-sunny.webp" width="49%" alt="Muse Ember 1.1: 晴天"></a>
@@ -80,8 +89,6 @@
       <b>Muse Ember 1.1</b> · Meta<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/muse-ember-1.1.html">▶ 在线打开</a> · <a href="muse-ember-1.1.html">源码</a>
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html"><img src="screenshots/grok-bot-tempest.webp" alt="Grok Bot: 暴风雨"></a><br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html"><img src="screenshots/grok-bot-sunny.webp" width="49%" alt="Grok Bot: 晴天"></a>
@@ -89,7 +96,6 @@
       <b>Grok Bot</b> · xAI<br>
       <a href="https://liwang2013.github.io/ship-in-a-bottle/grok-bot.html">▶ 在线打开</a> · <a href="grok-bot.html">源码</a>
     </td>
-    <td width="50%"></td>
   </tr>
 </table>
 
@@ -126,6 +132,7 @@
 | [Claude Opus 5.6](claude-opus-5.6.html) | Anthropic | 906.8 | 8,459 | 2,860,973 | r188 | 是 |
 | [Claude Sonnet 5.6](claude-sonnet-5.6.html) | Anthropic | 29.0 | 378 | 62,024 | r149 | 否，需要 CDN |
 | [GPT 6.3 Astra](gpt-6.3-astra.html) | OpenAI | 546.8 | 3,926 | 10,916 | r180 | 是 |
+| [GPT 6.2 Sol](gpt-6.2-sol.html) | OpenAI | 712.5 | 930 | 13,424 | r160 | 是 |
 | [Gemini Helium](gemini-helium.html) | Google | 662.4 | 4,880 | 38,793 | r188 | 是 |
 | [Gemini 4 Neon](gemini-4-neon.html) | Google | 135.4 | 3,525 | 16,733 | r165 | 否，需要 CDN |
 | [DeepSeek V4.1 Flash 1214](deepseek-v4.1-flash-1214.html) | DeepSeek | 229.3 | 4,593 | 17,642 | r160 | 否，需要 CDN |
